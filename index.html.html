@@ -357,10 +357,10 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                     <div>
                         <h2 id="directory-heading" class="font-display font-bold text-xl sm:text-2xl text-navy-900">
-                            Top-Rated Pros in Sandton & Bryanston
+                            Find Trusted Local Professionals
                         </h2>
                         <p id="results-subtitle" class="text-sm text-slate-500 mt-0.5">
-                            Showing vetted South African residential specialists
+                            Our professional network is growing.
                         </p>
                     </div>
 
@@ -385,11 +385,11 @@
                     <div class="w-16 h-16 rounded-2xl bg-sand-100 text-slate-400 flex items-center justify-center mx-auto mb-4 text-2xl">
                         <i class="fa-solid fa-magnifying-glass"></i>
                     </div>
-                    <h3 class="font-display font-bold text-lg text-navy-900 mb-1">No matching pros found</h3>
-                    <p class="text-sm text-slate-500 max-w-md mx-auto mb-5">Try broadening your hourly rate range, clearing availability filters, or posting your job directly to receive custom bids.</p>
+                    <h3 class="font-display font-bold text-lg text-navy-900 mb-1">No approved professionals listed yet</h3>
+                    <p class="text-sm text-slate-500 max-w-md mx-auto mb-5">We are building our network of South African home-service professionals. Contractors can apply to join and will be listed after approval.</p>
                     <div class="flex flex-wrap justify-center gap-3">
                         <button onclick="resetAllFilters()" class="px-4 py-2.5 rounded-xl border border-sand-200 text-sm font-semibold text-navy-900 hover:bg-sand-50">Reset Filters</button>
-                        <button onclick="openPostJobModal()" class="px-4 py-2.5 rounded-xl bg-terracotta-500 text-white text-sm font-semibold hover:bg-terracotta-600">Post a Custom Job</button>
+                        <button onclick="openProRegistrationModal()" class="px-4 py-2.5 rounded-xl bg-terracotta-500 text-white text-sm font-semibold hover:bg-terracotta-600">Register as a SA Pro</button>
                     </div>
                 </div>
             </div>
@@ -624,7 +624,7 @@
                     <div id="modal-tab-book" class="hidden">
                         <form id="booking-form" onsubmit="submitDirectBooking(event)" class="space-y-4">
                             <div class="bg-terracotta-50 border border-terracotta-100 rounded-xl p-3.5 flex items-center justify-between text-xs text-terracotta-700">
-                                <span><i class="fa-solid fa-circle-info mr-1.5"></i> No payment is charged until work is completed or milestone is approved.</span>
+                                <span><i class="fa-solid fa-circle-info mr-1.5"></i> No payment is processed by this demonstration interface.</span>
                                 <span class="font-bold">Free Estimates</span>
                             </div>
 
@@ -820,8 +820,8 @@
                         <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
                             <i class="fa-solid fa-wand-magic-sparkles text-emerald-600 mt-0.5"></i>
                             <div class="text-xs text-emerald-900">
-                                <strong class="block text-sm mb-0.5">Instant Pro Matching Ready!</strong>
-                                Based on your category and zip code, <strong id="matched-pros-count">3 vetted specialists</strong> are available to review your project immediately.
+                                <strong class="block text-sm mb-0.5">Professional Network Status</strong>
+                                Current directory availability: <strong id="matched-pros-count">No approved specialists yet</strong>. This form does not send your project to a contractor.
                             </div>
                         </div>
 
@@ -860,7 +860,7 @@
                                 Continue <i class="fa-solid fa-arrow-right ml-1.5"></i>
                             </button>
                             <button type="submit" id="wizard-submit-btn" class="hidden bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-md transition-all">
-                                <i class="fa-solid fa-check mr-1.5"></i> Publish Project & Get Quotes
+                                <i class="fa-solid fa-check mr-1.5"></i> Save Project Locally
                             </button>
                         </div>
                     </div>
@@ -943,281 +943,8 @@
             { id: 'Garden & Pool', label: 'Garden & Pool', icon: 'fa-person-swimming' }
         ];
 
-        const CONTRACTORS = [
-            {
-                id: 'pro-1',
-                name: 'Highveld Master Builders (Pty) Ltd',
-                leadPro: 'Sipho Ndlovu',
-                type: 'NHBRC General Contractor',
-                categories: ['Building & Renovations', 'Carpentry & Cupboards'],
-                serviceAreas: ['Sandton & Bryanston', 'Centurion & Waterkloof'],
-                areaLabel: 'Sandton, Bryanston & Pretoria East',
-                rating: 4.96,
-                reviewCount: 164,
-                hourlyRate: 950,
-                minJob: 'R15,000 project min',
-                responseTime: '20 mins',
-                completedJobs: 285,
-                availability: 'Available This Week',
-                availableSoon: true,
-                nhbrcRegistered: true,
-                issuesCoC: false,
-                insured: true,
-                licenseNumber: 'NHBRC Reg #3000184920 (Active)',
-                insurance: 'R20M Contractor All-Risk & Public Liability',
-                cipcStatus: 'CIPC 2016/441902/07 • SAPS Cleared',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=250&q=80',
-                tagline: 'NHBRC-enrolled home extensions, open-plan structural knock-throughs & modern kitchens.',
-                bio: 'Operating across Sandton, Bryanston, and Waterkloof for 14 years, Sipho and his 8-person team deliver turnkey residential renovations, boundary walls, and estate-compliant extensions with full NHBRC enrolment and engineer sign-offs.',
-                tags: ['NHBRC Renovations', 'Kitchen & Bath Remodels', 'Estate Extensions', 'Custom Built-In Cupboards'],
-                portfolio: [
-                    { title: 'Bryanston Double-Volume Kitchen & Scullery', cost: 'R185,000', img: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=600&q=80' },
-                    { title: 'Waterkloof Main En-Suite Renovation', cost: 'R92,000', img: 'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=600&q=80' }
-                ],
-                services: [
-                    { name: 'On-Site Architectural & Structural Quote (Gauteng)', price: 'Free' },
-                    { name: 'Full Bathroom Renovation (Turnkey)', price: 'From R55,000' },
-                    { name: 'Modern Melamine / Duco Built-in Cupboards', price: 'From R18,500' }
-                ],
-                reviews: [
-                    { author: 'Naledi K. (Bryanston)', date: '1 week ago', rating: 5, text: 'Sipho handled our HOA estate approvals and structural engineer sign-off seamlessly. Finished on budget.' },
-                    { author: 'Pieter v.d. M. (Waterkloof)', date: '3 weeks ago', rating: 5, text: 'Top-notch bricklaying, plastering, and tiling. Clean site every afternoon.' }
-                ]
-            },
-            {
-                id: 'pro-2',
-                name: 'Jozi & Sandton Pro Handyman',
-                leadPro: 'Johan van der Merwe',
-                type: 'Handyman / Specialist',
-                categories: ['General Handyman', 'Carpentry & Cupboards', 'Painting & Waterproofing'],
-                serviceAreas: ['Sandton & Bryanston', 'Centurion & Waterkloof'],
-                areaLabel: 'Sandton, Fourways & Centurion',
-                rating: 4.92,
-                reviewCount: 312,
-                hourlyRate: 480,
-                minJob: 'R650 call-out (incl. 1st hr)',
-                responseTime: '12 mins',
-                completedJobs: 920,
-                availability: 'Same-Day / Emergency',
-                availableSoon: true,
-                nhbrcRegistered: false,
-                issuesCoC: false,
-                insured: true,
-                licenseNumber: 'Verified Master Trade Artisan #SA-8821',
-                insurance: 'R5M General Public Liability Cover',
-                cipcStatus: 'CIPC 2019/112094/07 • SAPS Cleared',
-                avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=250&q=80',
-                tagline: 'Snag-list specialist: damp & roof waterproofing, door hanging, TV brackets & shelving.',
-                bio: 'Whether you are moving into a new sectional title unit or prepping a house for sale, Johan arrives with a fully equipped bakkie to knock out your entire maintenance snag list in a single visit.',
-                tags: ['Snag-List Repairs', 'Damp & Roof Sealing', 'Door & Lockset Fixes', 'TV & Curtain Mounting'],
-                portfolio: [
-                    { title: 'Morningside Townhouse Snag & Damp Overhaul', cost: 'R4,800', img: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=600&q=80' },
-                    { title: 'Meranti Wooden Deck Sand & Seal', cost: 'R6,200', img: 'https://images.unsplash.com/photo-1595846519845-68e298c2edd8?auto=format&fit=crop&w=600&q=80' }
-                ],
-                services: [
-                    { name: 'Half-Day Handyman Snag-List Blitz (4 Hours)', price: 'R1,750' },
-                    { name: 'Ceiling Board Patch, Skim & Paint', price: 'From R1,200' },
-                    { name: 'Security Gate & Front Door Lockset Upgrade', price: 'R850' }
-                ],
-                reviews: [
-                    { author: 'Claire T. (Sandton)', date: '3 days ago', rating: 5, text: 'Fixed 8 snag items in our complex townhouse in one morning. Punctual and very neat.' },
-                    { author: 'Bongani M. (Centurion)', date: '2 weeks ago', rating: 5, text: 'Fair Rand rates, brought every screw and rawlbolt needed in his bakkie.' }
-                ]
-            },
-            {
-                id: 'pro-3',
-                name: 'Cape Peninsula PIRB Plumbers',
-                leadPro: 'Tariq Abrahams',
-                type: 'Handyman / Specialist',
-                categories: ['Plumbing & Geysers'],
-                serviceAreas: ['Sea Point & Claremont'],
-                areaLabel: 'Sea Point, Claremont & Southern Suburbs',
-                rating: 4.95,
-                reviewCount: 248,
-                hourlyRate: 680,
-                minJob: 'R750 call-out (incl. 1st hr)',
-                responseTime: '15 mins',
-                completedJobs: 780,
-                availability: 'Same-Day / Emergency',
-                availableSoon: true,
-                nhbrcRegistered: false,
-                issuesCoC: true,
-                insured: true,
-                licenseNumber: 'PIRB Licensed Plumber #49201/P (Issues CoCs)',
-                insurance: 'R10M Public Liability & Defective Workmanship',
-                cipcStatus: 'CIPC 2017/309812/07 • SAPS Cleared',
-                avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=250&q=80',
-                tagline: '24/7 burst geyser replacements, solar geyser conversions, leak detection & PIRB CoCs.',
-                bio: 'PIRB-registered master plumbers serving the Atlantic Seaboard and Southern Suburbs. We handle insurance geyser claims, SANS 10254 compliant installations, pressure control valves, and property transfer Plumbing CoCs.',
-                tags: ['Burst Geyser Replacement', 'PIRB Plumbing CoC', 'Solar Geyser Retrofits', 'Blocked Drains & Jetting'],
-                portfolio: [
-                    { title: '200L Kwikot Solar-Ready Geyser & Drip Tray', cost: 'R14,500', img: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=600&q=80' },
-                    { title: 'Claremont Kitchen Mixer & Dishwasher Point', cost: 'R2,100', img: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=600&q=80' }
-                ],
-                services: [
-                    { name: 'PIRB Plumbing Certificate of Compliance (CoC)', price: 'R1,150' },
-                    { name: 'Emergency Burst Geyser Replacement (150L/200L)', price: 'From R11,800' },
-                    { name: 'Geyser Element, Thermostat & Valve Service', price: 'From R1,650' }
-                ],
-                reviews: [
-                    { author: 'Michelle G. (Sea Point)', date: '5 days ago', rating: 5, text: 'Replaced our burst ceiling geyser within 3 hours and issued our PIRB CoC on the spot.' }
-                ]
-            },
-            {
-                id: 'pro-4',
-                name: 'SunGrid Electrical & Solar CoC',
-                leadPro: 'Kabelo Molefe',
-                type: 'NHBRC General Contractor',
-                categories: ['Electrical & Solar'],
-                serviceAreas: ['Sandton & Bryanston', 'Centurion & Waterkloof', 'Bloemfontein'],
-                areaLabel: 'Gauteng & Bloemfontein',
-                rating: 4.94,
-                reviewCount: 205,
-                hourlyRate: 750,
-                minJob: 'R800 call-out + diagnostic',
-                responseTime: '25 mins',
-                completedJobs: 540,
-                availability: 'Available This Week',
-                availableSoon: true,
-                nhbrcRegistered: true,
-                issuesCoC: true,
-                insured: true,
-                licenseNumber: 'DoEL Master Electrician #MIE-29410 (Issues CoCs)',
-                insurance: 'R15M Public Liability & Solar Installation Cover',
-                cipcStatus: 'CIPC 2018/552109/07 • SAPS Cleared',
-                avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=250&q=80',
-                tagline: 'Hybrid solar & lithium inverter backups, DB board upgrades, surge protection & Electrical CoCs.',
-                bio: 'Department of Employment & Labour registered Master Installation Electrician. We design neat Sunsynk/Deye hybrid solar systems, isolate essential load DB circuits, and issue legal Electrical CoCs for home sales and insurers.',
-                tags: ['Solar & Inverter Backup', 'Electrical CoC', 'DB Board & Surge Arrestors', 'Earth Leakage Faults'],
-                portfolio: [
-                    { title: '8kW Sunsynk Inverter + 10kWh Lithium Backup', cost: 'R88,000', img: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=600&q=80' },
-                    { title: 'Split Essential-Load DB Board & Surge Protection', cost: 'R6,500', img: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=600&q=80' }
-                ],
-                services: [
-                    { name: 'Electrical Certificate of Compliance (CoC) Inspection', price: 'From R1,450' },
-                    { name: '5kW Hybrid Inverter + 5kWh Lithium Battery Install', price: 'From R48,500' },
-                    { name: 'DB Board Surge Arrestor & Earth Leakage Repair', price: 'From R1,850' }
-                ],
-                reviews: [
-                    { author: 'Andre B. (Sandton)', date: '2 weeks ago', rating: 5, text: 'Neat trunking, full SANS wiring compliance, and issued our CoC immediately for insurance.' }
-                ]
-            },
-            {
-                id: 'pro-5',
-                name: 'Coastal Shield Painting & Waterproofing',
-                leadPro: 'Annelize Botha',
-                type: 'NHBRC General Contractor',
-                categories: ['Painting & Waterproofing', 'Building & Renovations'],
-                serviceAreas: ['Umhlanga', 'Sea Point & Claremont', 'Gqeberha'],
-                areaLabel: 'Umhlanga, Cape Town & Gqeberha',
-                rating: 4.91,
-                reviewCount: 142,
-                hourlyRate: 550,
-                minJob: 'R3,500 project min',
-                responseTime: '35 mins',
-                completedJobs: 310,
-                availability: 'Available This Week',
-                availableSoon: true,
-                nhbrcRegistered: true,
-                issuesCoC: false,
-                insured: true,
-                licenseNumber: 'NHBRC #3000219044 • Master Builders Member',
-                insurance: 'R10M Working-at-Heights & Public Liability',
-                cipcStatus: 'CIPC 2015/887120/07 • SAPS Cleared',
-                avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80',
-                tagline: 'High-humidity coastal exterior painting, torch-on roof waterproofing & rising damp treatment.',
-                bio: 'Specializing in salt-air and coastal weather protection in Umhlanga, Cape Town, and Gqeberha. We use Plascon and Dulux Trade elastomeric coatings, torch-on waterproofing membranes, and provide a 7-year guarantee.',
-                tags: ['Roof Torch-On Waterproofing', 'Coastal Exterior Painting', 'Rising Damp Treatment', 'Parapet & Balcony Sealing'],
-                portfolio: [
-                    { title: 'Umhlanga Double-Storey Exterior & Roof Seal', cost: 'R42,000', img: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=600&q=80' }
-                ],
-                services: [
-                    { name: 'Thermal Damp & Roof Leak Moisture Scan + Quote', price: 'Free' },
-                    { name: 'Flat Roof / Balcony Torch-On Waterproofing (per m²)', price: 'From R260/m²' },
-                    { name: '3-Bedroom Interior Repaint (Walls & Ceilings)', price: 'From R14,500' }
-                ],
-                reviews: [
-                    { author: 'Devashnee P. (Umhlanga)', date: '3 weeks ago', rating: 5, text: 'Solved a stubborn balcony leak that two previous contractors missed. Immaculate paint finish.' }
-                ]
-            },
-            {
-                id: 'pro-6',
-                name: 'SecureGate & Perimeter Tech',
-                leadPro: 'Riaan Pretorius',
-                type: 'Handyman / Specialist',
-                categories: ['Security & Gate Motors', 'Electrical & Solar'],
-                serviceAreas: ['Sandton & Bryanston', 'Centurion & Waterkloof', 'Umhlanga', 'Bloemfontein'],
-                areaLabel: 'Gauteng, Umhlanga & Bloemfontein',
-                rating: 4.89,
-                reviewCount: 276,
-                hourlyRate: 590,
-                minJob: 'R650 call-out (incl. 1st hr)',
-                responseTime: '18 mins',
-                completedJobs: 890,
-                availability: 'Same-Day / Emergency',
-                availableSoon: true,
-                nhbrcRegistered: false,
-                issuesCoC: true,
-                insured: true,
-                licenseNumber: 'SAIDSA & DoEL Electric Fence CoC #EF-1182',
-                insurance: 'R5M Public Liability Cover',
-                cipcStatus: 'CIPC 2020/194022/07 • SAPS Cleared',
-                avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=250&q=80',
-                tagline: 'Centurion gate motors, anti-theft brackets, electric fence CoCs, garage motors & intercoms.',
-                bio: 'Fast, reliable perimeter security technicians. We install and repair Centurion D5/D10 gate motors, fit heavy-duty anti-theft cages, replace backup batteries, and issue legal Electric Fence System CoCs.',
-                tags: ['Centurion Gate Motors', 'Electric Fence CoC', 'Garage Door Automation', 'GSM Intercoms & Beams'],
-                portfolio: [
-                    { title: 'Centurion D5 Smart Motor + Anti-Theft Cage', cost: 'R7,400', img: 'https://images.unsplash.com/photo-1558002038-1055907df827?auto=format&fit=crop&w=600&q=80' }
-                ],
-                services: [
-                    { name: 'Emergency Gate Motor / Electric Fence Call-Out', price: 'R650' },
-                    { name: 'Centurion D5 Smart Sliding Gate Motor Full Install', price: 'R6,950' },
-                    { name: 'Electric Fence Certificate of Compliance (EF CoC)', price: 'R1,250' }
-                ],
-                reviews: [
-                    { author: 'Lindiwe S. (Centurion)', date: '4 days ago', rating: 5, text: 'Our gate motor failed at 6pm—Riaan came out within an hour, replaced the PCB and backup battery.' }
-                ]
-            },
-            {
-                id: 'pro-7',
-                name: 'Azure Pool & Indigenous Gardens',
-                leadPro: 'Warren Fourie',
-                type: 'Handyman / Specialist',
-                categories: ['Garden & Pool'],
-                serviceAreas: ['Sandton & Bryanston', 'Sea Point & Claremont', 'Umhlanga', 'Gqeberha'],
-                areaLabel: 'Sandton, Cape Town, Umhlanga & Gqeberha',
-                rating: 4.87,
-                reviewCount: 134,
-                hourlyRate: 420,
-                minJob: 'R550 service visit',
-                responseTime: '30 mins',
-                completedJobs: 460,
-                availability: 'Available This Week',
-                availableSoon: true,
-                nhbrcRegistered: false,
-                issuesCoC: false,
-                insured: true,
-                licenseNumber: 'NSPI Pool Care Specialist #SA-5092',
-                insurance: 'R5M Public Liability Cover',
-                cipcStatus: 'CIPC 2021/603198/07 • SAPS Cleared',
-                avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=250&q=80',
-                tagline: 'Pool pump & sand filter repairs, green-to-clean recoveries, irrigation & garden clean-ups.',
-                bio: 'Keeping South African gardens and swimming pools crystal clear year-round. We repair Speck & Hayward pool pumps, replace multiport valves and filter sand, automate RainBird irrigation, and handle large tree felling.',
-                tags: ['Pool Pump & Filter Repair', 'Green-to-Clean Recovery', 'Automated Irrigation', 'Garden Clean-Ups & Tree Felling'],
-                portfolio: [
-                    { title: 'Speck 0.75kW Pump, Sand Change & Chlorinator', cost: 'R6,800', img: 'https://images.unsplash.com/photo-1591825729269-caeb344f6df2?auto=format&fit=crop&w=600&q=80' }
-                ],
-                services: [
-                    { name: 'Pool Pump / Multiport Valve Diagnostic & Service', price: 'R550' },
-                    { name: 'Full Filter Sand Replacement & Chemical Balance', price: 'R1,950' },
-                    { name: 'Once-Off Garden Overhaul & Rubble Removal', price: 'From R2,400' }
-                ],
-                reviews: [
-                    { author: 'Gareth H. (Bryanston)', date: '1 week ago', rating: 4.9, text: 'Rebuilt our noisy pool pump and fixed two broken garden irrigation zones in one visit.' }
-                ]
-            }
-        ];
-
+        // No demonstration contractors. Only approved, real profiles should be added here.
+        const CONTRACTORS = [];
         // --- 2. STATE MANAGEMENT ---
         let state = {
             selectedCategory: 'All',
@@ -1233,68 +960,9 @@
             sortBy: 'recommended',
             activeModalProId: null,
             wizardStep: 1,
-            activeChatProId: 'pro-1',
-            projects: [
-                {
-                    id: 'proj-101',
-                    title: 'Open-Plan Kitchen & Scullery Renovation (Bryanston)',
-                    category: 'Building & Renovations',
-                    budget: 'R65,000+ (NHBRC Renovation)',
-                    timeline: 'Within 1–2 Weeks',
-                    status: 'Quotes Received',
-                    createdAt: '2 days ago',
-                    quotes: [
-                        {
-                            quoteId: 'q-1',
-                            proId: 'pro-1',
-                            proName: 'Highveld Master Builders (Pty) Ltd',
-                            amount: 'R142,500',
-                            timelineEst: '14 working days',
-                            note: 'Includes NHBRC enrolment, load-bearing lintel steel beam, new porcelain floor tiles, and plumbing/electrical first-fix.',
-                            status: 'Pending'
-                        },
-                        {
-                            quoteId: 'q-2',
-                            proId: 'pro-2',
-                            proName: 'Jozi & Sandton Pro Handyman',
-                            amount: 'R24,800',
-                            timelineEst: '5 working days',
-                            note: 'Cosmetic refresh option: cupboard door replacement, tiling splashback, and painting (excludes structural wall removal).',
-                            status: 'Pending'
-                        }
-                    ]
-                },
-                {
-                    id: 'proj-102',
-                    title: '5kW Hybrid Solar Inverter Backup & Electrical CoC',
-                    category: 'Electrical & Solar',
-                    budget: 'R15,000 – R65,000 (Major Upgrade)',
-                    timeline: 'This Week',
-                    status: 'Scheduled',
-                    createdAt: '4 days ago',
-                    quotes: [
-                        {
-                            quoteId: 'q-3',
-                            proId: 'pro-4',
-                            proName: 'SunGrid Electrical & Solar CoC',
-                            amount: 'R49,200',
-                            timelineEst: 'Thu, 19 Nov • 08:30',
-                            note: '5kW Sunsynk inverter, 5.12kWh LiFePO4 wall battery, split essential DB board, surge arrestors & DoEL Electrical CoC.',
-                            status: 'Accepted'
-                        }
-                    ]
-                }
-            ],
-            chats: {
-                'pro-1': [
-                    { sender: 'pro', text: 'Sawubona Thabo! I reviewed your Bryanston kitchen layout. Have your estate HOA trustees approved the structural wall knock-through?', time: 'Yesterday, 16:15' },
-                    { sender: 'user', text: 'Hi Sipho! Yes, the HOA architectural committee signed off yesterday. We just need your NHBRC certificate for gate access.', time: 'Yesterday, 16:42' },
-                    { sender: 'pro', text: 'Great—our NHBRC certificate and R20M public liability policy are attached to our R142,500 itemized quote.', time: 'Yesterday, 16:50' }
-                ],
-                'pro-4': [
-                    { sender: 'pro', text: 'Confirmed for Thursday at 08:30! Please ensure access to your main DB board and garage wall.', time: 'Today, 07:30' }
-                ]
-            }
+            activeChatProId: null,
+            projects: [],
+            chats: {}
         };
 
         // --- 3. INITIALIZATION ---
@@ -1310,6 +978,7 @@
             renderCategoryPills();
             applyFilters();
             renderProjectsDrawer();
+            updateProjectBadges();
         });
 
         // --- 4. RENDER CATEGORY QUICK-SELECT PILLS ---
@@ -1364,7 +1033,7 @@
             scrollToDirectory();
 
             const locText = state.selectedLocation === 'All SA' ? 'South Africa' : state.selectedLocation;
-            showToast(`Showing vetted ${state.selectedCategory === 'All' ? 'pros' : state.selectedCategory} in ${locText}`, 'info');
+            showToast(`Searching ${state.selectedCategory === 'All' ? 'professionals' : state.selectedCategory} in ${locText}`, 'info');
         }
 
         function setRatingFilter(minVal) {
@@ -1458,9 +1127,9 @@
 
             const locationText = state.selectedLocation === 'All SA' ? 'South Africa' : state.selectedLocation;
             heading.textContent = state.selectedCategory === 'All' 
-                ? `Top-Rated Pros in ${locationText}` 
-                : `Vetted ${state.selectedCategory} in ${locationText}`;
-            subtitle.textContent = `Showing ${pros.length} verified ${pros.length === 1 ? 'specialist' : 'specialists'} serving ${locationText}`;
+                ? `Find Trusted Local Professionals in ${locationText}` 
+                : `Find ${state.selectedCategory} Professionals in ${locationText}`;
+            subtitle.textContent = pros.length ? `Showing ${pros.length} listed ${pros.length === 1 ? 'professional' : 'professionals'} serving ${locationText}` : `No approved professionals currently listed for ${locationText}`;
 
             if (pros.length === 0) {
                 grid.innerHTML = '';
@@ -1797,8 +1466,8 @@
             document.getElementById('review-job-timeline').textContent = timeline;
 
             const matchingPros = CONTRACTORS.filter(p => p.categories.includes(cat));
-            const count = matchingPros.length > 0 ? matchingPros.length : 3;
-            document.getElementById('matched-pros-count').textContent = `${count} vetted ${cat} specialists`;
+            const count = matchingPros.length;
+            document.getElementById('matched-pros-count').textContent = count ? `${count} listed ${cat} specialists` : `No approved ${cat} specialists yet`;
         }
 
         function submitPostedJob(e) {
@@ -1810,42 +1479,23 @@
             const timeline = document.getElementById('job-timeline').value;
             const desc = document.getElementById('job-description').value;
 
-            // Find best matching pro to generate an instant simulated ZAR quote
-            const matchedPro = CONTRACTORS.find(p => p.categories.includes(cat)) || CONTRACTORS[0];
-
-            let estAmount = 'R8,450';
-            if (budget.includes('Under R2,500')) estAmount = 'R1,450';
-            else if (budget.includes('R15,000 – R65,000')) estAmount = 'R38,500';
-            else if (budget.includes('R65,000+')) estAmount = 'R95,000';
-
+            // Keep the project in this browser only; do not invent contractor quotes.
             const newJob = {
                 id: 'proj-' + Date.now(),
                 title: `${title} (${suburb.split(',')[0]})`,
                 category: cat,
                 budget: budget,
                 timeline: timeline,
-                status: 'Matched • 1 ZAR Quote Ready',
+                status: 'Saved Locally • Not Submitted',
                 createdAt: 'Just now',
-                quotes: [
-                    {
-                        quoteId: 'q-' + Date.now(),
-                        proId: matchedPro.id,
-                        proName: matchedPro.name,
-                        amount: estAmount,
-                        timelineEst: timeline,
-                        note: `Preliminary ZAR estimate for "${title}" in ${suburb}. Scope reviewed: ${desc.slice(0, 70)}...`,
-                        status: 'Pending'
-                    }
-                ]
+                quotes: []
             };
-
             state.projects.unshift(newJob);
             updateProjectBadges();
             renderProjectsDrawer();
             document.getElementById('post-job-form').reset();
             closePostJobModal();
-
-            showToast(`Project published! ${matchedPro.name} sent an initial quote.`, 'success');
+            showToast('Project saved in this browser only. No contractor has been contacted.', 'info');
             openProjectsDrawer('projects');
         }
 
@@ -1985,7 +1635,8 @@
             const proIds = Object.keys(state.chats);
 
             threadsBar.innerHTML = proIds.map(pid => {
-                const pro = CONTRACTORS.find(p => p.id === pid) || CONTRACTORS[0];
+                const pro = CONTRACTORS.find(p => p.id === pid);
+                if (!pro) return '';
                 const isActive = pid === state.activeChatProId;
                 return `
                     <button onclick="selectChatThread('${pid}')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold whitespace-nowrap transition-all ${
