@@ -1127,9 +1127,9 @@
 
             const locationText = state.selectedLocation === 'All SA' ? 'South Africa' : state.selectedLocation;
             heading.textContent = state.selectedCategory === 'All' 
-                ? `Find Trusted Local Professionals in ${locationText}` 
-                : `Find ${state.selectedCategory} Professionals in ${locationText}`;
-            subtitle.textContent = pros.length ? `Showing ${pros.length} listed ${pros.length === 1 ? 'professional' : 'professionals'} serving ${locationText}` : `No approved professionals currently listed for ${locationText}`;
+                ? 'Find Trusted Local Professionals' 
+                : `Find ${state.selectedCategory} Professionals`;
+            subtitle.textContent = pros.length ? `Showing ${pros.length} listed ${pros.length === 1 ? 'professional' : 'professionals'}` : 'No approved professionals currently listed';
 
             if (pros.length === 0) {
                 grid.innerHTML = '';
