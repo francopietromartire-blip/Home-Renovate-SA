@@ -16,6 +16,33 @@ module.exports = async function handler(req, res) {
   if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) return res.status(415).json({error:'JSON required.'});
   const b = req.body;
   if (!b || typeof b !== 'object' || Array.isArray(b) || JSON.stringify(b).length > 12000) return res.status(400).json({error:'Invalid application.'});
+  // Verify Cloudflare Turnstile server-side. Fail closed when unconfigured.
+  const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
+  const turnstileToken = typeof b.turnstileToken === 'string' ? b.turnstileToken : '';
+  if (!turnstileSecret) {
+    console.error('TURNSTILE_SECRET_KEY not configured.');
+    return res.status(503).json({error:'Security verification is temporarily unavailable.'});
+  }
+  if (!turnstileToken || turnstileToken.length > 2048) {
+    return res.status(400).json({error:'Please complete the security verification.'});
+  }
+  try {
+    const verify = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: {'Content-Type':'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({secret:turnstileSecret,response:turnstileToken}),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!verify.ok) throw new Error('Verification service error');
+    const verdict = await verify.json();
+    const expectedHost = req.headers.host.split(':')[0].toLowerCase();
+    if (!verdict.success || !verdict.hostname || verdict.hostname.toLowerCase() !== expectedHost) {
+      return res.status(403).json({error:'Security verification failed or expired. Please try again.'});
+    }
+  } catch (error) {
+    console.error('Turnstile validation unavailable:', error.name);
+    return res.status(503).json({error:'Security verification is temporarily unavailable. Please try again.'});
+  }
   // Honeypot is not a replacement for CAPTCHA/rate limiting.
   if (b.website) return res.status(200).json({ok:true});
   const full_name=text(b.fullName), business_name=text(b.businessName), email=text(b.email,254), mobile_number=text(b.phone,25);
