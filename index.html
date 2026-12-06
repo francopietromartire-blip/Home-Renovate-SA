@@ -81,6 +81,7 @@
             animation: fadeUp 0.25s ease-out forwards;
         }
     </style>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 </head>
 <body class="antialiased selection:bg-terracotta-500 selection:text-white">
 
@@ -477,6 +478,11 @@
 
                     <section class="border-t border-sand-200 pt-6"><label for="pro-reg-services" class="block text-xs font-bold text-slate-700 mb-1.5">Tell homeowners about your services *</label><textarea id="pro-reg-services" name="services" required rows="4" maxlength="1000" placeholder="Describe your services, service areas and project specialities..." class="w-full px-4 py-3 rounded-xl border border-sand-200 resize-none focus:outline-none focus:ring-2 focus:ring-terracotta-500"></textarea></section>
                     <label class="flex items-start gap-3 p-4 bg-sand-50 border border-sand-200 rounded-2xl cursor-pointer"><input id="pro-reg-consent" name="consent" type="checkbox" required class="mt-1 accent-terracotta-500"><span class="text-xs text-slate-600 leading-relaxed">I confirm that the information supplied is accurate and authorise HomeCraft SA to verify my business details and trade credentials.</span></label>
+                    <div class="border-t border-sand-200 pt-6 space-y-2">
+                        <p class="text-xs font-bold text-slate-700">Security verification *</p>
+                        <div id="pro-turnstile-widget" data-sitekey="0x4AAAAAAGiX3JNj4TFhKfXZ" aria-label="Security verification"></div>
+                        <p class="text-xs text-slate-500">Complete the security check before submitting your application.</p>
+                    </div>
                     <div class="flex flex-col-reverse sm:flex-row justify-end gap-3"><button type="button" onclick="closeProRegistrationModal()" class="px-5 py-3 rounded-xl border border-sand-200 text-navy-900 font-bold text-sm hover:bg-sand-50">Cancel</button><button type="submit" class="px-6 py-3 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white font-bold text-sm shadow-sm"><i class="fa-solid fa-paper-plane mr-2"></i>Submit Application</button></div>
                 </form>
             </div>
@@ -1720,6 +1726,7 @@
             if (!modal) return;
             modal.classList.remove('hidden');
             document.body.style.overflow = 'hidden';
+            ensureProTurnstile();
             setTimeout(() => document.getElementById('pro-reg-name')?.focus(), 0);
         }
 
@@ -1744,6 +1751,26 @@
             });
         }
 
+        let proTurnstileWidgetId = null;
+        function ensureProTurnstile() {
+            const container = document.getElementById('pro-turnstile-widget');
+            if (!container || proTurnstileWidgetId !== null) return;
+            if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+                setTimeout(() => {
+                    if (!document.getElementById('pro-registration-modal')?.classList.contains('hidden')) ensureProTurnstile();
+                }, 300);
+                return;
+            }
+            proTurnstileWidgetId = window.turnstile.render(container, {
+                sitekey: container.dataset.sitekey,
+                theme: 'light',
+                'response-field': false
+            });
+        }
+        function resetProTurnstile() {
+            if (proTurnstileWidgetId !== null && window.turnstile) window.turnstile.reset(proTurnstileWidgetId);
+        }
+
         async function submitProRegistration(event) {
             event.preventDefault();
             const form = event.currentTarget;
@@ -1753,7 +1780,14 @@
             }
             const button = form.querySelector('button[type="submit"]');
             if (button.disabled) return;
+            const token = proTurnstileWidgetId !== null && window.turnstile
+                ? window.turnstile.getResponse(proTurnstileWidgetId) : '';
+            if (!token) {
+                showToast('Please complete the security verification before submitting.', 'warning');
+                return;
+            }
             const data = Object.fromEntries(new FormData(form).entries());
+            data.turnstileToken = token;
             button.disabled = true;
             button.setAttribute('aria-busy', 'true');
             button.classList.add('opacity-60', 'cursor-wait');
@@ -1766,12 +1800,14 @@
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok) throw new Error(result.error || 'Unable to submit application.');
                 form.reset();
+                resetProTurnstile();
                 updateProCredentialFields();
                 closeProRegistrationModal();
                 showToast('Thank you! Your SA Pro application has been received for verification.', 'success');
             } catch (error) {
                 console.error('SA Pro submission failed:', error);
                 showToast(error.message || 'Unable to submit. Please try again.', 'warning');
+                resetProTurnstile();
             } finally {
                 button.disabled = false;
                 button.removeAttribute('aria-busy');
