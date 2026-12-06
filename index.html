@@ -149,13 +149,13 @@
             <div class="max-w-3xl">
                 <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-navy-800/90 border border-navy-700 text-xs font-medium text-amber-300 mb-5">
                     <i class="fa-solid fa-shield-check text-emerald-400"></i>
-                    <span>NHBRC, PIRB & DoEL CoC Verified • CIPC & ID Checked Pros Across SA</span>
+                    <span>Contractor directory in development · Test profiles only</span>
                 </div>
                 <h1 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-[1.15] mb-4">
                     Trusted craftsmen for every corner of your <span class="text-terracotta-500">South African home.</span>
                 </h1>
                 <p class="text-slate-300 text-base sm:text-lg max-w-2xl mb-8 leading-relaxed">
-                    From emergency burst geysers and solar inverter backups to full NHBRC home renovations. Compare upfront Rand rates, CoC credentials, and book vetted pros in minutes.
+                    From emergency burst geysers and solar inverter backups to full NHBRC home renovations. Browse approved test profiles while we complete the directory integration.
                 </p>
             </div>
 
@@ -217,8 +217,9 @@
                         <div class="flex items-center gap-2 mt-0.5">
                             <i class="fa-solid fa-location-dot text-terracotta-500 text-sm"></i>
                             <select id="search-location" onchange="applyFilters()" class="w-full bg-transparent text-sm font-semibold text-navy-900 focus:outline-none cursor-pointer">
-                                <option value="All SA">All South Africa</option>
-                                <option value="Sandton & Bryanston" selected>Sandton & Bryanston, GP</option>
+                                <option value="All SA" selected>All South Africa</option>
+                                <option value="Randburg">Randburg, Gauteng</option>
+                                <option value="Sandton & Bryanston">Sandton & Bryanston, GP</option>
                                 <option value="Centurion & Waterkloof">Centurion & Waterkloof, PTA</option>
                                 <option value="Sea Point & Claremont">Sea Point & Claremont, WC</option>
                                 <option value="Umhlanga">Umhlanga, KZN</option>
@@ -242,19 +243,19 @@
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-navy-800/80 text-xs sm:text-sm text-slate-300">
                 <div class="flex items-center gap-2.5">
                     <i class="fa-solid fa-certificate text-amber-400 text-base"></i>
-                    <span><strong class="text-white">NHBRC & PIRB</strong> Verified Numbers</span>
+                    <span><strong class="text-white">NHBRC & PIRB</strong> Credential Checks Planned</span>
                 </div>
                 <div class="flex items-center gap-2.5">
                     <i class="fa-solid fa-file-shield text-emerald-400 text-base"></i>
-                    <span><strong class="text-white">R10M+ Public Liability</strong> Cover Checked</span>
+                    <span><strong class="text-white">Public Liability</strong> Information Collected</span>
                 </div>
                 <div class="flex items-center gap-2.5">
                     <i class="fa-solid fa-bolt text-terracotta-400 text-base"></i>
-                    <span><strong class="text-white">DoEL Registered</strong> CoC Electricians</span>
+                    <span><strong class="text-white">DoEL Registration</strong> Subject to Verification</span>
                 </div>
                 <div class="flex items-center gap-2.5">
                     <i class="fa-solid fa-award text-sky-400 text-base"></i>
-                    <span><strong class="text-white">HomeCraft SA Guarantee</strong> up to R150k</span>
+                    <span><strong class="text-white">HomeCraft SA</strong> In Development</span>
                 </div>
             </div>
         </div>
@@ -403,7 +404,7 @@
             <div class="text-center max-w-2xl mx-auto mb-12">
                 <span class="text-xs font-bold uppercase tracking-widest text-terracotta-600">Built for South African Homes</span>
                 <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 mt-1">How HomeCraft SA Protects Your Property</h2>
-                <p class="text-slate-500 text-sm sm:text-base mt-2">Every contractor, electrician, and plumber undergoes CIPC, ID, insurance, and statutory board verification before listing.</p>
+                <p class="text-slate-500 text-sm sm:text-base mt-2">Contractor applications are reviewed before approval. Credential verification is being developed.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -415,12 +416,12 @@
                 <div class="p-6 rounded-2xl bg-sand-50 border border-sand-200">
                     <div class="w-12 h-12 rounded-xl bg-terracotta-500 text-white flex items-center justify-center font-display font-bold text-lg mb-4">2</div>
                     <h3 class="font-display font-bold text-lg text-navy-900 mb-2">Transparent Rand Rates & Quotes</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">See clear call-out fees and hourly rates in ZAR upfront, or post your project once to compare itemized quotes from local pros in your suburb or estate.</p>
+                    <p class="text-sm text-slate-600 leading-relaxed">Rates and quotes are not yet available. Contractor directory search is currently being tested.</p>
                 </div>
                 <div class="p-6 rounded-2xl bg-sand-50 border border-sand-200">
                     <div class="w-12 h-12 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-display font-bold text-lg mb-4">3</div>
                     <h3 class="font-display font-bold text-lg text-navy-900 mb-2">CoC & Workmanship Peace of Mind</h3>
-                    <p class="text-sm text-slate-600 leading-relaxed">Receive valid Certificates of Compliance for insurance and property transfers, backed by our R150,000 HomeCraft SA Workmanship Guarantee.</p>
+                    <p class="text-sm text-slate-600 leading-relaxed">Check applicable trade credentials directly with the contractor before engaging services. No workmanship guarantee is currently offered.</p>
                 </div>
             </div>
         </div>
@@ -951,11 +952,13 @@
         ];
 
         // No demonstration contractors. Only approved, real profiles should be added here.
-        const CONTRACTORS = [];
+        let CONTRACTORS = [];
+        let directoryLoading = true;
+        let directoryError = false;
         // --- 2. STATE MANAGEMENT ---
         let state = {
             selectedCategory: 'All',
-            selectedLocation: 'Sandton & Bryanston',
+            selectedLocation: 'All SA',
             proType: 'All',
             minRating: 0,
             maxRate: 1200,
@@ -986,6 +989,7 @@
             applyFilters();
             renderProjectsDrawer();
             updateProjectBadges();
+            loadApprovedPros();
         });
 
         // --- 4. RENDER CATEGORY QUICK-SELECT PILLS ---
@@ -1092,163 +1096,97 @@
             applyFilters();
         }
 
+        async function loadApprovedPros() {
+            directoryLoading = true;
+            directoryError = false;
+            applyFilters();
+            try {
+                const response = await fetch('/api/approved-pros', {cache: 'no-store'});
+                if (!response.ok) throw new Error('Directory request failed');
+                const payload = await response.json();
+                if (!Array.isArray(payload.pros)) throw new Error('Unexpected directory response');
+                CONTRACTORS = payload.pros;
+            } catch (error) {
+                console.error('Unable to load approved professionals:', error);
+                directoryError = true;
+                CONTRACTORS = [];
+            } finally {
+                directoryLoading = false;
+                applyFilters();
+            }
+        }
+        function locationMatches(pro, selection) {
+            if (selection === 'All SA') return true;
+            const area = (pro.city_suburb + ' ' + pro.province).toLowerCase();
+            if (selection === 'Sandton & Bryanston') return /sandton|bryanston/.test(area);
+            if (selection === 'Centurion & Waterkloof') return /centurion|waterkloof/.test(area);
+            if (selection === 'Sea Point & Claremont') return /sea point|claremont/.test(area);
+            return area.includes(selection.toLowerCase());
+        }
         function applyFilters() {
-            const selectedProTypeRadio = document.querySelector('input[name="proType"]:checked');
-            state.proType = selectedProTypeRadio ? selectedProTypeRadio.value : 'All';
             state.selectedLocation = document.getElementById('search-location').value;
+            state.proType = document.querySelector('input[name="proType"]:checked')?.value || 'All';
             state.nhbrcOnly = document.getElementById('filter-nhbrc-only').checked;
             state.cocOnly = document.getElementById('filter-coc-only').checked;
             state.insuredOnly = document.getElementById('filter-insured-only').checked;
             state.availableSoon = document.getElementById('filter-available-soon').checked;
             state.sortBy = document.getElementById('sort-select').value;
-
-            let filtered = CONTRACTORS.filter(pro => {
-                if (state.selectedCategory !== 'All' && !pro.categories.includes(state.selectedCategory)) return false;
-                if (state.selectedLocation !== 'All SA' && !pro.serviceAreas.includes(state.selectedLocation)) return false;
-                if (state.proType !== 'All' && pro.type !== state.proType) return false;
-                if (pro.rating < state.minRating) return false;
-                if (pro.hourlyRate > state.maxRate) return false;
-                if (state.nhbrcOnly && !pro.nhbrcRegistered) return false;
-                if (state.cocOnly && !pro.issuesCoC) return false;
+            const filtered = CONTRACTORS.filter(pro => {
+                if (state.selectedCategory !== 'All' && pro.primary_trade !== state.selectedCategory) return false;
+                if (!locationMatches(pro, state.selectedLocation)) return false;
+                if (state.proType === 'NHBRC General Contractor' && !pro.nhbrc_registered) return false;
+                if (state.proType === 'Handyman / Specialist' && pro.nhbrc_registered) return false;
+                if (state.nhbrcOnly && !pro.nhbrc_registered) return false;
+                if (state.cocOnly && !pro.coc_registered) return false;
                 if (state.insuredOnly && !pro.insured) return false;
-                if (state.availableSoon && !pro.availableSoon) return false;
+                // Rating, price and availability are not collected in registration.
+                // Never fabricate these values. If selected, do not claim a match.
+                if (state.minRating > 0 || state.maxRate < 1200 || state.availableSoon) return false;
                 return true;
             });
-
-            if (state.sortBy === 'rating') {
-                filtered.sort((a, b) => b.rating - a.rating);
-            } else if (state.sortBy === 'rate_low') {
-                filtered.sort((a, b) => a.hourlyRate - b.hourlyRate);
-            } else if (state.sortBy === 'reviews') {
-                filtered.sort((a, b) => b.reviewCount - a.reviewCount);
-            }
-
             renderContractorCards(filtered);
         }
-
         function renderContractorCards(pros) {
             const grid = document.getElementById('contractors-grid');
-            const emptyState = document.getElementById('empty-state');
-            const heading = document.getElementById('directory-heading');
+            const empty = document.getElementById('empty-state');
+            document.getElementById('directory-heading').textContent = state.selectedCategory === 'All'
+                ? 'Find Trusted Local Professionals' : `Find ${state.selectedCategory} Professionals`;
             const subtitle = document.getElementById('results-subtitle');
-
-            const locationText = state.selectedLocation === 'All SA' ? 'South Africa' : state.selectedLocation;
-            heading.textContent = state.selectedCategory === 'All' 
-                ? 'Find Trusted Local Professionals' 
-                : `Find ${state.selectedCategory} Professionals`;
-            subtitle.textContent = pros.length ? `Showing ${pros.length} listed ${pros.length === 1 ? 'professional' : 'professionals'}` : 'No approved professionals currently listed';
-
-            if (pros.length === 0) {
-                grid.innerHTML = '';
-                emptyState.classList.remove('hidden');
+            subtitle.textContent = directoryLoading ? 'Loading approved professionals…'
+                : directoryError ? 'Unable to load directory. Please try again.'
+                : pros.length ? `Showing ${pros.length} approved ${pros.length === 1 ? 'professional' : 'professionals'} (development test directory)`
+                : 'No approved professionals currently listed for this search';
+            grid.replaceChildren();
+            if (!pros.length) {
+                empty.classList.toggle('hidden', directoryLoading || directoryError);
                 return;
             }
-
-            emptyState.classList.add('hidden');
-            grid.innerHTML = pros.map(pro => {
-                const isGC = pro.type === 'NHBRC General Contractor';
-                const badgeClass = isGC 
-                    ? 'bg-navy-900 text-white' 
-                    : 'bg-amber-100 text-amber-900 border border-amber-200';
-                const badgeIcon = isGC ? 'fa-helmet-safety text-terracotta-400' : 'fa-screwdriver-wrench text-amber-700';
-
-                const isEmergency = pro.availability.includes('Emergency');
-                const availClass = isEmergency 
-                    ? 'text-rose-700 bg-rose-50 border-rose-200' 
-                    : 'text-emerald-700 bg-emerald-50 border-emerald-200';
-
-                return `
-                    <article class="bg-white rounded-2xl border border-sand-200 p-5 flex flex-col justify-between card-hover shadow-xs">
-                        <div>
-                            <!-- Top Row: Avatar, Name & SA Compliance Badges -->
-                            <div class="flex items-start gap-4">
-                                <div class="relative shrink-0">
-                                    <img src="${pro.avatar}" alt="${pro.leadPro}" class="w-16 h-16 rounded-2xl object-cover border border-sand-200 bg-sand-100">
-                                    ${pro.insured ? `
-                                        <span title="Public Liability Insured & CIPC Verified" class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[11px] ring-2 ring-white">
-                                            <i class="fa-solid fa-shield-check"></i>
-                                        </span>
-                                    ` : ''}
-                                </div>
-
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold ${badgeClass}">
-                                            <i class="fa-solid ${badgeIcon}"></i>
-                                            ${pro.type}
-                                        </span>
-                                        ${pro.nhbrcRegistered ? `
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                                NHBRC
-                                            </span>
-                                        ` : ''}
-                                        ${pro.issuesCoC ? `
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
-                                                Issues CoC
-                                            </span>
-                                        ` : ''}
-                                    </div>
-
-                                    <h3 onclick="openProModal('${pro.id}')" class="font-display font-bold text-lg text-navy-900 hover:text-terracotta-600 cursor-pointer truncate transition-colors">
-                                        ${pro.name}
-                                    </h3>
-                                    <p class="text-xs text-slate-500">Lead: <strong class="text-slate-700">${pro.leadPro}</strong> • <i class="fa-solid fa-location-dot text-terracotta-500"></i> ${pro.areaLabel}</p>
-                                </div>
-                            </div>
-
-                            <!-- Rating & ZAR Rate Strip -->
-                            <div class="flex items-center justify-between mt-4 pt-3.5 border-t border-sand-100">
-                                <div class="flex items-center gap-1.5">
-                                    <div class="flex items-center gap-1 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-lg">
-                                        <i class="fa-solid fa-star text-amber-400 text-xs"></i>
-                                        <span class="font-bold text-xs text-navy-900">${pro.rating.toFixed(2)}</span>
-                                    </div>
-                                    <span class="text-xs text-slate-500">(${pro.reviewCount} reviews)</span>
-                                </div>
-
-                                <div class="text-right">
-                                    <span class="font-display font-extrabold text-base text-navy-900">R${pro.hourlyRate}</span>
-                                    <span class="text-xs text-slate-500">/hr</span>
-                                </div>
-                            </div>
-
-                            <!-- Tagline -->
-                            <p class="text-sm text-slate-600 mt-3 line-clamp-2 leading-relaxed">
-                                ${pro.tagline}
-                            </p>
-
-                            <!-- Specialty Chips -->
-                            <div class="flex flex-wrap gap-1.5 mt-3.5">
-                                ${pro.tags.slice(0, 3).map(tag => `
-                                    <span class="px-2.5 py-1 rounded-lg bg-sand-50 border border-sand-200 text-[11px] font-medium text-slate-600">${tag}</span>
-                                `).join('')}
-                            </div>
-                        </div>
-
-                        <!-- Bottom Footer: Availability & Action Buttons -->
-                        <div class="mt-5 pt-4 border-t border-sand-200 flex items-center justify-between gap-3">
-                            <div>
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${availClass}">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-                                    ${pro.availability}
-                                </span>
-                                <div class="text-[11px] text-slate-400 mt-1">${pro.minJob}</div>
-                            </div>
-
-                            <div class="flex items-center gap-2">
-                                <button onclick="openProModal('${pro.id}', 'overview')" class="px-3.5 py-2.5 rounded-xl border border-sand-200 hover:bg-sand-50 text-xs font-bold text-navy-900 transition-colors cursor-pointer">
-                                    Credentials
-                                </button>
-                                <button onclick="openProModal('${pro.id}', 'book')" class="px-4 py-2.5 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer">
-                                    ${isGC ? 'Get ZAR Quote' : 'Book Pro'}
-                                </button>
-                            </div>
-                        </div>
-                    </article>
-                `;
-            }).join('');
+            empty.classList.add('hidden');
+            for (const pro of pros) {
+                const card = document.createElement('article');
+                card.className = 'bg-white rounded-2xl border border-sand-200 p-6 shadow-sm space-y-3';
+                const label = document.createElement('div');
+                label.className = 'inline-block text-xs font-extrabold text-amber-900 bg-amber-100 px-3 py-1 rounded-lg';
+                label.textContent = 'TEST PROFILE · DEVELOPMENT ONLY';
+                const title = document.createElement('h3');
+                title.className = 'font-display font-bold text-xl text-navy-900';
+                title.textContent = pro.business_name || pro.full_name;
+                const lead = document.createElement('p');
+                lead.className = 'text-sm text-slate-600';
+                lead.textContent = `Contact: ${pro.full_name} · ${pro.primary_trade}`;
+                const area = document.createElement('p');
+                area.className = 'text-sm text-slate-600';
+                area.textContent = `${pro.city_suburb}, ${pro.province}`;
+                const services = document.createElement('p');
+                services.className = 'text-sm text-slate-600 leading-relaxed';
+                services.textContent = pro.services_description || 'Services not yet described.';
+                const experience = document.createElement('p');
+                experience.className = 'text-xs text-slate-500';
+                experience.textContent = `${pro.years_experience} years of experience (self-reported)`;
+                card.append(label,title,lead,area,services,experience);
+                grid.appendChild(card);
+            }
         }
-
         // --- 6. PRO PROFILE & QUOTE/BOOKING MODAL ---
         function openProModal(proId, initialTab = 'overview') {
             const pro = CONTRACTORS.find(p => p.id === proId);
