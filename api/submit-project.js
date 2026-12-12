@@ -1,75 +1,105 @@
-// HomeCraft SA: server-only homeowner project submission endpoint.
-// Configure SUPABASE_URL, SUPABASE_SECRET_KEY and TURNSTILE_SECRET_KEY in Vercel.
-const text = (value, max) => typeof value === 'string' && value.trim().length <= max ? value.trim() : null;
-const required = (value, max) => { const s = text(value, max); return s && s.length ? s : null; };
+// HomeCraft SA homeowner submissions: server-only Supabase access.
+// Required Vercel env: SUPABASE_URL, SUPABASE_SECRET_KEY, TURNSTILE_SECRET_KEY.
+const { createHmac } = require('node:crypto');
+const clean = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max ? v.trim() : null;
+const timeout = () => AbortSignal.timeout(10000);
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({error:'Method not allowed.'}); }
-  const origin = req.headers.origin;
-  let allowed = false;
-  try { allowed = Boolean(origin && req.headers.host && new URL(origin).protocol === 'https:' && new URL(origin).host === req.headers.host); } catch {}
-  if (!allowed) return res.status(403).json({error:'Request origin not allowed.'});
-  if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) return res.status(415).json({error:'JSON required.'});
-  const b = req.body;
-  if (!b || typeof b !== 'object' || Array.isArray(b) || JSON.stringify(b).length > 12000) return res.status(400).json({error:'Invalid project submission.'});
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  const token = typeof b.turnstileToken === 'string' ? b.turnstileToken : '';
-  if (!secret) return res.status(503).json({error:'Security verification is temporarily unavailable.'});
-  if (!token || token.length > 2048) return res.status(400).json({error:'Please complete the security verification.'});
+  let hostname;
+  try {
+    const origin = new URL(req.headers.origin);
+    hostname = String(req.headers.host || '').split(':')[0].toLowerCase();
+    if (origin.protocol !== 'https:' || origin.host !== req.headers.host) throw new Error('origin');
+  } catch { return res.status(403).json({error:'Request origin not allowed.'}); }
+  if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json'))
+    return res.status(415).json({error:'JSON required.'});
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body) || JSON.stringify(body).length > 12000)
+    return res.status(400).json({error:'Invalid submission.'});
+
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  const captchaSecret = process.env.TURNSTILE_SECRET_KEY;
+  if (!url || !key || !captchaSecret || !/^https:\/\/[^/]+\.supabase\.co\/?$/.test(url))
+    return res.status(503).json({error:'Submission service temporarily unavailable.'});
+  const base = url.replace(/\/$/, '');
+  const supabaseHeaders = {'Content-Type':'application/json', apikey:key, Authorization:`Bearer ${key}`};
+
+  // Trust Vercel's platform-supplied client IP header; never accept an IP from JSON input.
+  // Fail closed if it is unavailable, rather than accidentally rate-limiting every visitor together.
+  const forwarded = req.headers['x-vercel-forwarded-for'];
+  const ip = typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : '';
+  if (!ip || ip.length > 64 || !/^[a-fA-F0-9:.]+$/.test(ip)) {
+    console.error('Trusted client IP header unavailable');
+    return res.status(503).json({error:'Submission security temporarily unavailable.'});
+  }
+  const clientHash = createHmac('sha256', key).update('homeowner-project:' + ip).digest('hex');
+  try {
+    const response = await fetch(`${base}/rest/v1/rpc/check_homeowner_submission_limit`, {
+      method:'POST', headers:supabaseHeaders,
+      body:JSON.stringify({p_client_hash:clientHash}), signal:timeout()
+    });
+    if (!response.ok) { console.error('Rate limit RPC HTTP', response.status); throw new Error('rate limit RPC failed'); }
+    const allowed = await response.json();
+    if (allowed !== true) {
+      res.setHeader('Retry-After', '60');
+      return res.status(429).json({error:'Too many attempts. Please try again in one minute.'});
+    }
+  } catch (error) {
+    console.error('Rate limiting unavailable:', error.name);
+    return res.status(503).json({error:'Submission security temporarily unavailable.'});
+  }
+
+  const token = typeof body.turnstileToken === 'string' ? body.turnstileToken : '';
+  if (!token || token.length > 2048) return res.status(400).json({error:'Please complete security verification.'});
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body:new URLSearchParams({secret, response:token}), signal:AbortSignal.timeout(8000)
+      body:new URLSearchParams({secret:captchaSecret, response:token}), signal:timeout()
     });
-    if (!response.ok) throw new Error('Verification service error');
+    if (!response.ok) throw new Error('verification unavailable');
     const verdict = await response.json();
-    if (!verdict.success || String(verdict.hostname || '').toLowerCase() !== req.headers.host.split(':')[0].toLowerCase()) {
-      return res.status(403).json({error:'Security verification failed or expired. Please try again.'});
-    }
+    if (!verdict.success || String(verdict.hostname || '').toLowerCase() !== hostname)
+      return res.status(403).json({error:'Security verification failed. Please retry.'});
   } catch (error) {
-    console.error('Turnstile validation unavailable:', error.name);
-    return res.status(503).json({error:'Security verification is temporarily unavailable.'});
+    console.error('CAPTCHA unavailable:', error.name);
+    return res.status(503).json({error:'Security verification temporarily unavailable.'});
   }
-  // Honeypot: must be backed by rate limiting configured separately.
-  if (b.website) return res.status(200).json({ok:true});
+
+  if (body.website) return res.status(200).json({ok:true}); // honeypot
   const row = {
-    project_title: required(b.project_title, 200),
-    trade_category: required(b.trade_category, 150),
-    property_type: required(b.property_type, 150),
-    project_description: required(b.project_description, 3000),
-    budget_range: required(b.budget_range, 150),
-    start_timeline: required(b.start_timeline, 150),
-    project_location: required(b.project_location, 250),
-    homeowner_name: required(b.homeowner_name, 200),
-    homeowner_email: required(b.homeowner_email, 254),
-    homeowner_phone: required(b.homeowner_phone, 25),
-    privacy_consent: b.privacy_consent === true,
-    consent_timestamp: new Date().toISOString()
+    project_title:clean(body.project_title,200),
+    trade_category:clean(body.trade_category,150),
+    property_type:clean(body.property_type,150),
+    project_description:clean(body.project_description,3000),
+    budget_range:clean(body.budget_range,150),
+    start_timeline:clean(body.start_timeline,150),
+    project_location:clean(body.project_location,250),
+    homeowner_name:clean(body.homeowner_name,200),
+    homeowner_email:clean(body.homeowner_email,254),
+    homeowner_phone:clean(body.homeowner_phone,25),
+    privacy_consent:body.privacy_consent === true,
+    consent_timestamp:new Date().toISOString()
   };
-  if (Object.entries(row).some(([key,value]) => key !== 'privacy_consent' && key !== 'consent_timestamp' && !value) ||
-      !row.privacy_consent || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.homeowner_email) ||
-      !/^[0-9+() -]{10,25}$/.test(row.homeowner_phone)) {
-    return res.status(400).json({error:'Please check the required project fields and privacy consent.'});
-  }
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
-  if (!url || !key || !/^https:\/\/[^/]+\.supabase\.co\/?$/.test(url)) {
-    return res.status(503).json({error:'Project submission is temporarily unavailable.'});
-  }
+  if (Object.values(row).some(v => v === null) || !row.privacy_consent ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.homeowner_email) ||
+      !/^[0-9+() -]{10,25}$/.test(row.homeowner_phone))
+    return res.status(400).json({error:'Please check required fields and privacy consent.'});
   try {
-    const response = await fetch(`${url.replace(/\/$/,'')}/rest/v1/homeowner_projects`, {
-      method:'POST',
-      headers:{'Content-Type':'application/json','apikey':key,'Authorization':`Bearer ${key}`,'Prefer':'return=minimal'},
-      body:JSON.stringify(row), signal:AbortSignal.timeout(10000)
+    const response = await fetch(`${base}/rest/v1/homeowner_projects`, {
+      method:'POST', headers:{...supabaseHeaders,Prefer:'return=minimal'},
+      body:JSON.stringify(row), signal:timeout()
     });
     if (!response.ok) {
-      console.error('Project insert failed, HTTP', response.status);
+      console.error('Project insert HTTP',response.status);
       return res.status(502).json({error:'Project could not be saved. Please try again.'});
     }
     return res.status(201).json({ok:true});
   } catch (error) {
-    console.error('Project submission unavailable:', error.name);
-    return res.status(503).json({error:'Project submission is temporarily unavailable.'});
+    console.error('Project insertion unavailable:',error.name);
+    return res.status(503).json({error:'Project submission temporarily unavailable.'});
   }
 };
