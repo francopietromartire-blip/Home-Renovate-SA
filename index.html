@@ -854,7 +854,23 @@
 
                         <div>
                             <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Homeowner Contact Name</label>
-                            <input type="text" id="job-owner-name" value="Thabo Mokoena" required class="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-2.5 text-sm font-medium text-navy-900">
+                            <input type="text" id="job-owner-name" name="homeowner_name" autocomplete="name" maxlength="120" placeholder="Your full name" required class="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-2.5 text-sm font-medium text-navy-900">
+                        </div>
+                        <div>
+                            <label for="job-owner-email" class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Email Address *</label>
+                            <input type="email" id="job-owner-email" name="homeowner_email" required autocomplete="email" maxlength="254" placeholder="name@example.com" class="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-2.5 text-sm font-medium text-navy-900">
+                        </div>
+                        <div>
+                            <label for="job-owner-phone" class="block text-xs font-bold uppercase text-slate-500 mb-1.5">South African Mobile Number *</label>
+                            <input type="tel" id="job-owner-phone" name="homeowner_phone" required autocomplete="tel" inputmode="tel" pattern="(?:0[6-8][0-9]{8}|\+27[6-8][0-9]{8})" title="Enter a South African mobile number, e.g. 0821234567 or +27821234567" placeholder="0821234567" class="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-2.5 text-sm font-medium text-navy-900">
+                        </div>
+                        <label class="flex items-start gap-2 text-xs text-slate-700">
+                            <input type="checkbox" id="job-privacy-consent" required class="mt-0.5">
+                            <span>I consent to HomeCraft SA collecting and using my contact details and project information to manage my project enquiry. I understand my details will not be shared with contractors through this form at this stage. *</span>
+                        </label>
+                        <div>
+                            <div id="job-turnstile-widget" data-sitekey="0x4AAAAAAGiX3JNj4TFhKfXZ" aria-label="Security verification"></div>
+                            <p id="job-security-message" class="text-xs text-red-700 mt-2 hidden" role="alert">Please complete the security verification.</p>
                         </div>
                     </div>
 
@@ -1366,7 +1382,7 @@
 
             if (state.wizardStep < 3) {
                 state.wizardStep++;
-                if (state.wizardStep === 3) populateWizardSummary();
+                if (state.wizardStep === 3) { populateWizardSummary(); ensureJobTurnstile(); }
                 updateWizardUI();
             }
         }
@@ -1410,13 +1426,37 @@
             document.getElementById('review-job-budget').textContent = budget;
             document.getElementById('review-job-timeline').textContent = timeline;
 
-            const matchingPros = CONTRACTORS.filter(p => p.primary_trade === cat || (Array.isArray(p.categories) && p.categories.includes(cat)));
+            const matchingPros = CONTRACTORS.filter(p => (p.primary_trade === cat || (Array.isArray(p.categories) && p.categories.includes(cat))));
             const count = matchingPros.length;
             document.getElementById('matched-pros-count').textContent = count ? `${count} listed ${cat} specialists` : `No approved ${cat} specialists yet`;
         }
 
+        let jobTurnstileWidgetId = null;
+        function ensureJobTurnstile() {
+            const container = document.getElementById('job-turnstile-widget');
+            if (!container || jobTurnstileWidgetId !== null) return;
+            if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+                setTimeout(() => {
+                    if (!document.getElementById('post-job-modal')?.classList.contains('hidden') && state.wizardStep === 3) ensureJobTurnstile();
+                }, 300);
+                return;
+            }
+            jobTurnstileWidgetId = window.turnstile.render(container, {
+                sitekey: container.dataset.sitekey,
+                theme: 'light',
+                'response-field': false
+            });
+        }
+
         function submitPostedJob(e) {
             e.preventDefault();
+            const token = jobTurnstileWidgetId !== null && window.turnstile ? window.turnstile.getResponse(jobTurnstileWidgetId) : '';
+            const warning = document.getElementById('job-security-message');
+            if (!token) {
+                warning.classList.remove('hidden');
+                return;
+            }
+            warning.classList.add('hidden');
             const title = document.getElementById('job-title').value;
             const cat = document.getElementById('job-category').value;
             const suburb = document.getElementById('job-suburb').value;
@@ -1439,6 +1479,7 @@
             updateProjectBadges();
             renderProjectsDrawer();
             document.getElementById('post-job-form').reset();
+            if (jobTurnstileWidgetId !== null && window.turnstile) window.turnstile.reset(jobTurnstileWidgetId);
             closePostJobModal();
             showToast('Project saved in this browser only. No contractor has been contacted.', 'info');
             openProjectsDrawer('projects');
