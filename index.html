@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HomeCraft SA | NHBRC Contractors & Vetted Handyman Services South Africa</title>
@@ -1410,7 +1410,7 @@
             document.getElementById('review-job-budget').textContent = budget;
             document.getElementById('review-job-timeline').textContent = timeline;
 
-            const matchingPros = CONTRACTORS.filter(p => p.categories.includes(cat));
+            const matchingPros = CONTRACTORS.filter(p => p.primary_trade === cat || (Array.isArray(p.categories) && p.categories.includes(cat)));
             const count = matchingPros.length;
             document.getElementById('matched-pros-count').textContent = count ? `${count} listed ${cat} specialists` : `No approved ${cat} specialists yet`;
         }
