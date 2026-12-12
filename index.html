@@ -720,12 +720,13 @@
 
                 <!-- Wizard Form -->
                 <form id="post-job-form" onsubmit="submitPostedJob(event)" class="p-6 sm:p-8">
+                    <div class="absolute -left-[10000px]" aria-hidden="true"><label for="job-website">Website (leave blank)</label><input id="job-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
                     
                     <!-- STEP 1 -->
                     <div id="wizard-step-1" class="space-y-4">
                         <div>
                             <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Project Title</label>
-                            <input type="text" id="job-title" required placeholder="e.g., 5kW Hybrid Solar Inverter Backup & DB CoC" class="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-3 text-sm font-medium text-navy-900 focus:outline-none focus:border-terracotta-500">
+                            <input type="text" id="job-title" maxlength="200" required placeholder="e.g., 5kW Hybrid Solar Inverter Backup & DB CoC" class="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-3 text-sm font-medium text-navy-900 focus:outline-none focus:border-terracotta-500">
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -756,7 +757,7 @@
 
                         <div>
                             <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Detailed Scope of Work</label>
-                            <textarea id="job-description" rows="3" required placeholder="Describe the work needed, estate/complex access rules, whether a CoC is required, and if materials are supplied..." class="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-3 text-sm text-navy-900 focus:outline-none focus:border-terracotta-500"></textarea>
+                            <textarea id="job-description" rows="3" maxlength="3000" required placeholder="Describe the work needed, estate/complex access rules, whether a CoC is required, and if materials are supplied..." class="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-3 text-sm text-navy-900 focus:outline-none focus:border-terracotta-500"></textarea>
                         </div>
                     </div>
 
@@ -884,7 +885,7 @@
                                 Continue <i class="fa-solid fa-arrow-right ml-1.5"></i>
                             </button>
                             <button type="submit" id="wizard-submit-btn" class="hidden bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-md transition-all">
-                                <i class="fa-solid fa-check mr-1.5"></i> Save Project Locally
+                                <i class="fa-solid fa-check mr-1.5"></i> Submit Project
                             </button>
                         </div>
                     </div>
@@ -1448,41 +1449,72 @@
             });
         }
 
-        function submitPostedJob(e) {
+        // Encode user-provided text before adding it to the existing HTML-based projects drawer.
+        function escapeProjectText(value) {
+            return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+        }
+        async function submitPostedJob(e) {
             e.preventDefault();
-            const token = jobTurnstileWidgetId !== null && window.turnstile ? window.turnstile.getResponse(jobTurnstileWidgetId) : '';
+            const form = e.currentTarget;
+            if (!form.checkValidity()) { form.reportValidity(); return; }
+            const button = document.getElementById('wizard-submit-btn');
+            if (button.disabled) return;
+            const token = jobTurnstileWidgetId !== null && window.turnstile
+                ? window.turnstile.getResponse(jobTurnstileWidgetId) : '';
             const warning = document.getElementById('job-security-message');
-            if (!token) {
-                warning.classList.remove('hidden');
-                return;
-            }
+            if (!token) { warning.classList.remove('hidden'); return; }
             warning.classList.add('hidden');
-            const title = document.getElementById('job-title').value;
-            const cat = document.getElementById('job-category').value;
-            const suburb = document.getElementById('job-suburb').value;
-            const budget = document.querySelector('input[name="jobBudget"]:checked').value;
-            const timeline = document.getElementById('job-timeline').value;
-            const desc = document.getElementById('job-description').value;
-
-            // Keep the project in this browser only; do not invent contractor quotes.
-            const newJob = {
-                id: 'proj-' + Date.now(),
-                title: `${title} (${suburb.split(',')[0]})`,
-                category: cat,
-                budget: budget,
-                timeline: timeline,
-                status: 'Saved Locally • Not Submitted',
-                createdAt: 'Just now',
-                quotes: []
+            const payload = {
+                project_title: document.getElementById('job-title').value.trim(),
+                trade_category: document.getElementById('job-category').value,
+                property_type: document.getElementById('job-property').value,
+                project_description: document.getElementById('job-description').value.trim(),
+                budget_range: document.querySelector('input[name="jobBudget"]:checked')?.value || '',
+                start_timeline: document.getElementById('job-timeline').value,
+                project_location: document.getElementById('job-suburb').value,
+                homeowner_name: document.getElementById('job-owner-name').value.trim(),
+                homeowner_email: document.getElementById('job-owner-email').value.trim(),
+                homeowner_phone: document.getElementById('job-owner-phone').value.trim(),
+                privacy_consent: document.getElementById('job-privacy-consent').checked,
+                website: document.getElementById('job-website').value,
+                turnstileToken: token
             };
-            state.projects.unshift(newJob);
-            updateProjectBadges();
-            renderProjectsDrawer();
-            document.getElementById('post-job-form').reset();
-            if (jobTurnstileWidgetId !== null && window.turnstile) window.turnstile.reset(jobTurnstileWidgetId);
-            closePostJobModal();
-            showToast('Project saved in this browser only. No contractor has been contacted.', 'info');
-            openProjectsDrawer('projects');
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            button.classList.add('opacity-60', 'cursor-wait');
+            try {
+                const response = await fetch('/api/submit-project', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.ok) throw new Error(result.error || 'Project could not be submitted.');
+                // This drawer is session-only; the authoritative record is now in Supabase.
+                state.projects.unshift({
+                    id: 'proj-' + Date.now(),
+                    title: escapeProjectText(`${payload.project_title} (${payload.project_location.split(',')[0]})`),
+                    category: escapeProjectText(payload.trade_category),
+                    budget: escapeProjectText(payload.budget_range),
+                    timeline: escapeProjectText(payload.start_timeline),
+                    status: 'Submitted • Awaiting Review',
+                    createdAt: 'Just now', quotes: []
+                });
+                updateProjectBadges();
+                renderProjectsDrawer();
+                form.reset();
+                if (jobTurnstileWidgetId !== null && window.turnstile) window.turnstile.reset(jobTurnstileWidgetId);
+                closePostJobModal();
+                showToast('Your project has been received. No contractor has been contacted yet.', 'success');
+                openProjectsDrawer('projects');
+            } catch (error) {
+                console.error('Project submission failed:', error);
+                showToast(error.message || 'Unable to submit project. Please try again.', 'warning');
+                if (jobTurnstileWidgetId !== null && window.turnstile) window.turnstile.reset(jobTurnstileWidgetId);
+            } finally {
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+                button.classList.remove('opacity-60', 'cursor-wait');
+            }
         }
 
         // --- 8. "MY PROJECTS & MESSAGES" DRAWER ---
