@@ -108,6 +108,7 @@
                 <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
                     <button onclick="scrollToDirectory()" class="hover:text-navy-900 transition-colors py-1">Browse Pros</button>
                     <button onclick="openPostJobModal()" class="hover:text-navy-900 transition-colors py-1">Post a Job</button>
+                    <button onclick="scrollToBrowseProjects()" class="hover:text-navy-900 transition-colors py-1">Browse Projects</button>
                     <button onclick="openProjectsDrawer('projects')" class="hover:text-navy-900 transition-colors py-1 flex items-center gap-1.5">
                         My Projects
                         <span id="nav-project-badge" class="bg-terracotta-100 text-terracotta-700 text-xs font-bold px-2 py-0.5 rounded-full">2</span>
@@ -398,6 +399,20 @@
         </div>
     </main>
 
+    <section id="browse-projects-section" class="bg-sand-50 py-12 scroll-mt-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="font-display text-3xl font-bold text-navy-900 mb-2">Browse Projects</h2>
+        <p class="text-slate-600 mb-6">Approved homeowner projects available for contractors to browse.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+          <label class="text-sm font-semibold">Search title<input id="browse-query" type="search" oninput="renderBrowseProjects()" placeholder="Project title" class="block w-full border rounded-xl p-3 mt-1 bg-white"></label>
+          <label class="text-sm font-semibold">Trade<select id="browse-trade" onchange="renderBrowseProjects()" class="block w-full border rounded-xl p-3 mt-1 bg-white"><option value="">All trades</option></select></label>
+          <label class="text-sm font-semibold">Location<input id="browse-location" type="search" oninput="renderBrowseProjects()" placeholder="City or province" class="block w-full border rounded-xl p-3 mt-1 bg-white"></label>
+        </div>
+        <button type="button" onclick="loadBrowseProjects()" class="mb-5 bg-navy-900 text-white rounded-xl px-4 py-2">Refresh projects</button>
+        <p id="browse-status" role="status" aria-live="polite" class="text-sm text-slate-600 mb-4">Loading projects...</p>
+        <div id="browse-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
     <!-- ================= HOW IT WORKS SECTION ================= -->
     <section id="how-it-works-section" class="bg-white border-t border-sand-200 py-14 sm:py-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1007,6 +1022,7 @@
             renderProjectsDrawer();
             updateProjectBadges();
             loadApprovedPros();
+            loadBrowseProjects();
         });
 
         // --- 4. RENDER CATEGORY QUICK-SELECT PILLS ---
@@ -1832,6 +1848,44 @@
             }
         });
 
+        let approvedBrowseProjects = [];
+        function scrollToBrowseProjects() { document.getElementById('browse-projects-section').scrollIntoView({behavior:'smooth'}); }
+        async function loadBrowseProjects() {
+          const status = document.getElementById('browse-status');
+          status.textContent = 'Loading projects...';
+          try {
+            const response = await fetch('/api/approved-projects', {cache:'no-store'});
+            if (!response.ok) throw new Error('API unavailable');
+            const data = await response.json();
+            if (!Array.isArray(data.projects)) throw new Error('Invalid API response');
+            approvedBrowseProjects = data.projects.filter(p => p.status === 'Approved');
+            const select = document.getElementById('browse-trade');
+            const selected = select.value;
+            select.replaceChildren(new Option('All trades',''));
+            [...new Set(approvedBrowseProjects.map(p=>p.trade_category).filter(Boolean))].sort().forEach(t=>select.add(new Option(t,t)));
+            select.value = selected;
+            renderBrowseProjects();
+          } catch (err) {
+            console.error('Browse projects:', err);
+            document.getElementById('browse-grid').replaceChildren();
+            status.textContent = 'Unable to load approved projects. Please try Refresh projects.';
+          }
+        }
+        function renderBrowseProjects() {
+          const query = document.getElementById('browse-query').value.trim().toLowerCase();
+          const trade = document.getElementById('browse-trade').value;
+          const location = document.getElementById('browse-location').value.trim().toLowerCase();
+          const filtered = approvedBrowseProjects.filter(p => (!query || String(p.project_title||'').toLowerCase().includes(query)) && (!trade || p.trade_category === trade) && (!location || String(p.project_location||'').toLowerCase().includes(location)));
+          const grid = document.getElementById('browse-grid'); grid.replaceChildren();
+          filtered.forEach(p => {
+            const card = document.createElement('article'); card.className = 'bg-white rounded-2xl border p-5 shadow-sm';
+            const title = document.createElement('h3'); title.className='text-lg font-bold text-navy-900 mb-2'; title.textContent=p.project_title||'Untitled project';
+            const meta = document.createElement('p'); meta.className='text-sm text-slate-600 mb-3'; meta.textContent=[p.trade_category,p.project_location].filter(Boolean).join(' | ');
+            const desc = document.createElement('p'); desc.className='text-sm text-slate-700 whitespace-pre-wrap break-words'; desc.textContent=p.project_description||'No description provided.';
+            card.append(title,meta,desc); grid.append(card);
+          });
+          document.getElementById('browse-status').textContent = filtered.length ? `Showing ${filtered.length} approved project(s).` : 'No approved projects match your search.';
+        }
         // --- 10. UI HELPERS (SMOOTH SCROLL & TOASTS) ---
         function scrollToDirectory() {
             document.getElementById('directory-section').scrollIntoView({ behavior: 'smooth' });
