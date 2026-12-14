@@ -492,6 +492,27 @@
                         </div>
                     </section>
 
+                    <section class="border-t border-sand-200 pt-6">
+                        <h3 class="font-display font-bold text-lg text-navy-900 mb-2">Pricing Preferences (Optional)</h3>
+                        <p class="text-xs text-slate-500 mb-4">Choose how you usually charge. Rates are indicative and can be discussed with homeowners.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div><label for="pro-reg-pricing-method" class="block text-xs font-bold text-slate-700 mb-1.5">Pricing Method</label>
+                                <select id="pro-reg-pricing-method" name="pricingMethod" onchange="updateProPricingFields()" class="w-full px-4 py-3 rounded-xl border border-sand-200 bg-white focus:outline-none focus:ring-2 focus:ring-terracotta-500">
+                                    <option value="">Not specified</option>
+                                    <option value="hourly_rate">Hourly Rate</option>
+                                    <option value="fixed_project_quote">Fixed Project Quote</option>
+                                    <option value="callout_fee">Call-Out Fee</option>
+                                    <option value="quote_on_request">Quote on Request</option>
+                                </select>
+                            </div>
+                            <div id="pro-reg-hourly-wrap" class="hidden"><label for="pro-reg-hourly" class="block text-xs font-bold text-slate-700 mb-1.5">Hourly Rate (R/hour)</label>
+                                <input id="pro-reg-hourly" name="hourlyRate" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" placeholder="e.g. 450.00" disabled class="w-full px-4 py-3 rounded-xl border border-sand-200 focus:outline-none focus:ring-2 focus:ring-terracotta-500">
+                            </div>
+                            <div id="pro-reg-callout-wrap" class="hidden"><label for="pro-reg-callout" class="block text-xs font-bold text-slate-700 mb-1.5">Call-Out Fee (R)</label>
+                                <input id="pro-reg-callout" name="calloutFee" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" placeholder="e.g. 350.00" disabled class="w-full px-4 py-3 rounded-xl border border-sand-200 focus:outline-none focus:ring-2 focus:ring-terracotta-500">
+                            </div>
+                        </div>
+                    </section>
                     <section class="border-t border-sand-200 pt-6"><label for="pro-reg-services" class="block text-xs font-bold text-slate-700 mb-1.5">Tell homeowners about your services *</label><textarea id="pro-reg-services" name="services" required rows="4" maxlength="1000" placeholder="Describe your services, service areas and project specialities..." class="w-full px-4 py-3 rounded-xl border border-sand-200 resize-none focus:outline-none focus:ring-2 focus:ring-terracotta-500"></textarea></section>
                     <label class="flex items-start gap-3 p-4 bg-sand-50 border border-sand-200 rounded-2xl cursor-pointer"><input id="pro-reg-consent" name="consent" type="checkbox" required class="mt-1 accent-terracotta-500"><span class="text-xs text-slate-600 leading-relaxed">I confirm that the information supplied is accurate and authorise HomeCraft SA to verify my business details and trade credentials.</span></label>
                     <div class="border-t border-sand-200 pt-6 space-y-2">
@@ -1172,11 +1193,21 @@
                 if (state.nhbrcOnly && !pro.nhbrc_registered) return false;
                 if (state.cocOnly && !pro.coc_registered) return false;
                 if (state.insuredOnly && !pro.insured) return false;
-                // Rating, price and availability are not collected in registration.
-                // Never fabricate these values. If selected, do not claim a match.
-                if (state.minRating > 0 || state.maxRate < 1200 || state.availableSoon) return false;
+                // Ratings and availability are not yet collected; never invent them.
+                if (state.minRating > 0 || state.availableSoon) return false;
+                // Apply the maximum only to contractors who advertise an hourly amount.
+                // Quote-based and unspecified pricing remains discoverable.
+                if (state.maxRate < 1200 && pro.pricing_method === 'hourly_rate' &&
+                    pro.hourly_rate != null && Number(pro.hourly_rate) > state.maxRate) return false;
                 return true;
             });
+            if (state.sortBy === 'rate_low') {
+                filtered.sort((a,b) => {
+                    const rate = p => p.pricing_method === 'hourly_rate' && p.hourly_rate != null && Number(p.hourly_rate) > 0
+                        ? Number(p.hourly_rate) : Number.POSITIVE_INFINITY;
+                    return rate(a) - rate(b);
+                });
+            }
             renderContractorCards(filtered);
         }
         function renderContractorCards(pros) {
@@ -1216,7 +1247,18 @@
                 const experience = document.createElement('p');
                 experience.className = 'text-xs text-slate-500';
                 experience.textContent = `${pro.years_experience} years of experience (self-reported)`;
-                card.append(label,title,lead,area,services,experience);
+                const pricing = document.createElement('p');
+                pricing.className = 'text-sm font-semibold text-terracotta-700';
+                const money = value => 'R' + Number(value).toLocaleString('en-ZA', {minimumFractionDigits:2,maximumFractionDigits:2});
+                switch (pro.pricing_method) {
+                    case 'hourly_rate': pricing.textContent = pro.hourly_rate != null && Number(pro.hourly_rate) > 0
+                        ? money(pro.hourly_rate) + '/hr (indicative)' : 'Hourly Rate: Request a Quote'; break;
+                    case 'callout_fee': pricing.textContent = pro.callout_fee != null && Number(pro.callout_fee) > 0
+                        ? 'Call-Out Fee: ' + money(pro.callout_fee) : 'Call-Out Fee: Request a Quote'; break;
+                    case 'fixed_project_quote': pricing.textContent = 'Fixed Project Quote: Request a Quote'; break;
+                    default: pricing.textContent = 'Quote on Request';
+                }
+                card.append(label,title,lead,area,services,experience,pricing);
                 grid.appendChild(card);
             }
         }
@@ -1778,6 +1820,15 @@
             });
         }
 
+        function updateProPricingFields() {
+            const method = document.getElementById('pro-reg-pricing-method').value;
+            for (const [kind, active] of [['hourly', method === 'hourly_rate'], ['callout', method === 'callout_fee']]) {
+                const input = document.getElementById('pro-reg-' + kind);
+                document.getElementById('pro-reg-' + kind + '-wrap').classList.toggle('hidden', !active);
+                input.disabled = !active;
+                if (!active) input.value = '';
+            }
+        }
         let proTurnstileWidgetId = null;
         function ensureProTurnstile() {
             const container = document.getElementById('pro-turnstile-widget');
@@ -1829,6 +1880,7 @@
                 form.reset();
                 resetProTurnstile();
                 updateProCredentialFields();
+                updateProPricingFields();
                 closeProRegistrationModal();
                 showToast('Thank you! Your SA Pro application has been received for verification.', 'success');
             } catch (error) {
