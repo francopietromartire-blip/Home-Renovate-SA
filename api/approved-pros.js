@@ -10,7 +10,7 @@ module.exports = async function handler(req, res) {
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!base || !key) return res.status(503).json({error:'Directory temporarily unavailable.'});
   try {
-    const fields = 'id,full_name,business_name,primary_trade,years_experience,province,city_suburb,services_description';
+    const fields = 'id,full_name,business_name,primary_trade,years_experience,province,city_suburb,services_description,pricing_method,hourly_rate,callout_fee';
     const url = `${base.replace(/\/$/,'')}/rest/v1/sa_pros?select=${fields}&application_status=eq.approved&order=created_at.desc&limit=100`;
     const response = await fetch(url, {
       headers:{'apikey':key,'Authorization':`Bearer ${key}`},
@@ -26,6 +26,7 @@ module.exports = async function handler(req, res) {
       id:p.id,full_name:p.full_name,business_name:p.business_name,
       primary_trade:p.primary_trade,years_experience:p.years_experience,
       province:p.province,city_suburb:p.city_suburb,services_description:p.services_description,
+      pricing_method:p.pricing_method,hourly_rate:p.hourly_rate,callout_fee:p.callout_fee,
       // These flags are intentionally false until a separate verified public field exists.
       nhbrc_registered:false,coc_registered:false,insured:false
     }));

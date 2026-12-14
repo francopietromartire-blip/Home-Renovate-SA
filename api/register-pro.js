@@ -61,6 +61,23 @@ module.exports = async function handler(req, res) {
   const public_liability_insurance=optional(b.insured,10);
   if ([cipc_registration_number,nhbrc_registration_number,pirb_registration_number,electrical_registration_number,public_liability_insurance].includes(undefined)
       || ![null,'Yes','No'].includes(public_liability_insurance)) return res.status(400).json({error:'Invalid optional field.'});
+  // Optional pricing selection. Validate on the server; never trust browser-only checks.
+  const allowedPricing = new Set(['hourly_rate','fixed_project_quote','callout_fee','quote_on_request']);
+  const pricing_method = b.pricingMethod === undefined || b.pricingMethod === '' ? null : text(b.pricingMethod, 30);
+  if (pricing_method !== null && !allowedPricing.has(pricing_method))
+    return res.status(400).json({error:'Invalid pricing method.'});
+  function parseAmount(value) {
+    if (value === undefined || value === null || value === '') return null;
+    if (typeof value !== 'string' && typeof value !== 'number') return NaN;
+    const str = String(value).trim();
+    if (!/^(?:\d{1,8})(?:\.\d{1,2})?$/.test(str)) return NaN;
+    const amount = Number(str);
+    return amount > 0 && amount <= 99999999.99 ? amount : NaN;
+  }
+  const hourly_rate = pricing_method === 'hourly_rate' ? parseAmount(b.hourlyRate) : null;
+  const callout_fee = pricing_method === 'callout_fee' ? parseAmount(b.calloutFee) : null;
+  if (!Number.isFinite(hourly_rate) && hourly_rate !== null || !Number.isFinite(callout_fee) && callout_fee !== null)
+    return res.status(400).json({error:'Enter a valid positive Rand amount with up to two decimals.'});
   const url=process.env.SUPABASE_URL;
   const key=process.env.SUPABASE_SECRET_KEY;
   if (!url || !key || !/^https:\/\/[^/]+\.supabase\.co\/?$/.test(url)) {
@@ -69,7 +86,8 @@ module.exports = async function handler(req, res) {
   }
   const row={full_name,business_name,email,mobile_number,primary_trade,years_experience,province,city_suburb,
     cipc_registration_number,nhbrc_registration_number,pirb_registration_number,electrical_registration_number,
-    public_liability_insurance,services_description,information_confirmed:true};
+    public_liability_insurance,services_description,information_confirmed:true,
+    pricing_method,hourly_rate,callout_fee};
   // Status, UUID, and timestamps are assigned by PostgreSQL defaults, not by the applicant.
   try {
     const response=await fetch(`${url.replace(/\/$/,'')}/rest/v1/sa_pros`, {
