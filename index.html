@@ -945,6 +945,20 @@
                 </button>
             </div>
 
+
+    <!-- Homeowner authentication, separate from contractor and project submission flows -->
+    <section id="homeowner-auth-panel" class="hidden p-5 bg-white border-b border-sand-200" aria-label="Homeowner sign in">
+      <p id="homeowner-auth-status" class="text-sm text-slate-600 mb-3" role="status" aria-live="polite">Checking sign-in...</p>
+      <form id="homeowner-signin-form" class="space-y-3 hidden">
+        <label for="homeowner-login-email" class="block text-sm font-semibold text-navy-900">Email used for your project</label>
+        <input id="homeowner-login-email" type="email" required autocomplete="email" class="w-full border border-sand-200 rounded-xl p-3" placeholder="you@example.com">
+        <button type="submit" class="bg-navy-900 text-white rounded-xl px-5 py-3 font-semibold">Email me a sign-in link</button>
+      </form>
+      <div id="homeowner-signedin" class="hidden flex flex-wrap gap-3 items-center justify-between">
+        <span id="homeowner-identity" class="text-sm text-slate-600 break-all"></span>
+        <button type="button" id="homeowner-signout" class="border border-sand-200 rounded-xl px-4 py-2 text-sm font-semibold">Sign out</button>
+      </div>
+    </section>
             <!-- Drawer Tabs -->
             <div class="flex border-b border-sand-200 bg-sand-50 px-6 shrink-0">
                 <button onclick="switchDrawerTab('projects')" id="drawer-tab-projects" class="flex-1 py-3.5 text-sm font-bold border-b-2 border-terracotta-500 text-navy-900">
@@ -989,6 +1003,7 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <!-- ================= JAVASCRIPT APPLICATION LOGIC ================= -->
     <script>
         // --- 1. DATA: SOUTH AFRICAN TRADE CATEGORIES & VETTED PROFESSIONALS ---
@@ -1971,5 +1986,95 @@
             }, 3400);
         }
     </script>
+
+<script>
+// HomeCraft SA: authenticated, read-only homeowner project dashboard.
+// Replace the placeholder below with the existing default sb_publishable_ key.
+const HOMECRAFT_SUPABASE_URL = 'https://cqegiprjyycfcbztjfqy.supabase.co';
+const HOMECRAFT_PUBLISHABLE_KEY = 'sb_publishable_t2QjaNLappVpEl5Q7kP08w_rwGilJpX';
+let homeownerClient = null;
+let homeownerSession = null;
+let homeownerProjects = [];
+let homeownerLoading = false;
+const authStatus = text => { document.getElementById('homeowner-auth-status').textContent = text; };
+function homeownerConfigured() { return HOMECRAFT_PUBLISHABLE_KEY.startsWith('sb_publishable_'); }
+async function refreshHomeownerProjects() {
+  if (!homeownerClient || !homeownerSession) return;
+  homeownerLoading = true; renderProjectsDrawer();
+  const {data, error} = await homeownerClient.from('homeowner_projects')
+    .select('id,created_at,project_title,trade_category,budget_range,start_timeline,project_location,project_status')
+    .order('created_at',{ascending:false});
+  homeownerLoading = false;
+  if (error) { authStatus('Unable to load projects: ' + error.message); homeownerProjects = []; }
+  else { homeownerProjects = data || []; authStatus('Signed in. Your projects are shown below.'); }
+  updateProjectBadges(); renderProjectsDrawer();
+}
+async function homeownerAuthChanged(session) {
+  homeownerSession = session;
+  const signedIn = !!session?.user;
+  document.getElementById('homeowner-signin-form').classList.toggle('hidden',signedIn);
+  document.getElementById('homeowner-signedin').classList.toggle('hidden',!signedIn);
+  document.getElementById('homeowner-identity').textContent = signedIn ? session.user.email : '';
+  if (signedIn) await refreshHomeownerProjects();
+  else { homeownerProjects=[]; authStatus('Sign in securely to see your saved projects.'); updateProjectBadges(); renderProjectsDrawer(); }
+}
+function renderProjectsDrawer() {
+  const box=document.getElementById('drawer-view-projects');
+  box.replaceChildren();
+  if (!homeownerSession) { box.textContent='Sign in above to view your projects.'; return; }
+  if (homeownerLoading) { box.textContent='Loading your projects...'; return; }
+  if (!homeownerProjects.length) { box.textContent='No projects linked to this account yet.'; return; }
+  homeownerProjects.forEach(p=>{
+    const card=document.createElement('article'); card.className='bg-white rounded-2xl border border-sand-200 p-5 space-y-2';
+    const title=document.createElement('h3'); title.className='font-display font-bold text-navy-900'; title.textContent=p.project_title||'Untitled project';
+    const meta=document.createElement('p'); meta.className='text-sm text-slate-600'; meta.textContent=[p.trade_category,p.project_location].filter(Boolean).join(' | ');
+    const status=document.createElement('p'); status.className='text-sm font-semibold text-terracotta-700'; status.textContent='Status: '+(p.project_status||'Pending');
+    const details=document.createElement('p'); details.className='text-sm text-slate-600'; details.textContent='Budget: '+(p.budget_range||'Not specified')+' | Timeline: '+(p.start_timeline||'Not specified');
+    card.append(title,meta,status,details); box.append(card);
+  });
+}
+function updateProjectBadges() {
+  const n=homeownerSession ? homeownerProjects.length : 0;
+  document.getElementById('nav-project-badge').textContent=n;
+  document.getElementById('mobile-project-badge').textContent=n;
+  document.getElementById('drawer-msg-count').textContent=Object.keys(state.chats).length;
+}
+function openProjectsDrawer(tab='projects') {
+  document.getElementById('projects-drawer').classList.remove('hidden');
+  document.getElementById('homeowner-auth-panel').classList.remove('hidden');
+  switchDrawerTab(tab);
+  renderProjectsDrawer();
+  if (homeownerSession && tab==='projects') refreshHomeownerProjects();
+}
+document.addEventListener('DOMContentLoaded',async()=>{
+  const form=document.getElementById('homeowner-signin-form');
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!homeownerClient) return;
+    const email=document.getElementById('homeowner-login-email').value.trim();
+    authStatus('Requesting your sign-in link...');
+    const {error}=await homeownerClient.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+'/',shouldCreateUser:true}});
+    authStatus(error ? 'Could not send link: '+error.message : 'Check your inbox for the sign-in link.');
+  });
+  document.getElementById('homeowner-signout').addEventListener('click',async()=>{
+    if(homeownerClient) await homeownerClient.auth.signOut();
+  });
+  if(!homeownerConfigured() || !window.supabase?.createClient){
+    authStatus('Homeowner login is not configured yet. Add the publishable key to this file.');
+    return;
+  }
+  homeownerClient=window.supabase.createClient(HOMECRAFT_SUPABASE_URL,HOMECRAFT_PUBLISHABLE_KEY,{
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}
+  });
+  homeownerClient.auth.onAuthStateChange((event,session)=>{
+    // Avoid calling Supabase APIs synchronously inside this callback.
+    setTimeout(()=>homeownerAuthChanged(session),0);
+  });
+  const {data,error}=await homeownerClient.auth.getSession();
+  if(error) authStatus('Unable to restore session: '+error.message);
+  else await homeownerAuthChanged(data.session);
+  if(location.hash.includes('access_token=')) history.replaceState(null,'',location.pathname+location.search);
+});
+</script>
 </body>
 </html>
