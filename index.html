@@ -608,16 +608,6 @@
                         </div>
                     </div>
 
-                    <!-- Filter: Minimum Rating -->
-                    <div class="py-4 border-b border-sand-200">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Minimum Rating</label>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button type="button" onclick="setRatingFilter(0)" id="rating-btn-0" class="rating-filter-btn py-1.5 px-2 rounded-lg text-xs font-semibold border border-navy-900 bg-navy-900 text-white transition-all">Any</button>
-                            <button type="button" onclick="setRatingFilter(4.7)" id="rating-btn-4.7" class="rating-filter-btn py-1.5 px-2 rounded-lg text-xs font-semibold border border-sand-200 bg-sand-50 text-slate-700 hover:border-slate-300 transition-all">4.7+ <i class="fa-solid fa-star text-amber-400 text-[10px]"></i></button>
-                            <button type="button" onclick="setRatingFilter(4.9)" id="rating-btn-4.9" class="rating-filter-btn py-1.5 px-2 rounded-lg text-xs font-semibold border border-sand-200 bg-sand-50 text-slate-700 hover:border-slate-300 transition-all">4.9+ <i class="fa-solid fa-star text-amber-400 text-[10px]"></i></button>
-                        </div>
-                    </div>
-
                     <!-- Filter: Max Hourly Rate (ZAR) -->
                     <div class="py-4 border-b border-sand-200">
                         <div class="flex items-center justify-between mb-2">
@@ -1456,7 +1446,6 @@
             document.getElementById('filter-insured-only').checked = false;
             document.getElementById('sort-select').value = 'recommended';
 
-            setRatingFilter(0);
             renderCategoryPills();
             applyFilters();
         }
@@ -1510,7 +1499,6 @@
                 if (state.cocOnly && !pro.coc_registered) return false;
                 if (state.insuredOnly && !pro.insured) return false;
                 // Ratings and availability are not yet collected; never invent them.
-                if (state.minRating > 0) return false;
                 // Apply the maximum only to contractors who advertise an hourly amount.
                 // Quote-based and unspecified pricing remains discoverable.
                 if (state.maxRate < 1200 && pro.pricing_method === 'hourly_rate' &&
