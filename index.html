@@ -211,16 +211,71 @@
                         <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Suburb / City</label>
                         <div class="flex items-center gap-2 mt-0.5">
                             <i class="fa-solid fa-location-dot text-terracotta-500 text-sm"></i>
-                            <select id="search-location" onchange="applyFilters()" class="w-full bg-transparent text-sm font-semibold text-navy-900 focus:outline-none cursor-pointer">
-                                <option value="All SA" selected>All South Africa</option>
-                                <option value="Randburg">Randburg, Gauteng</option>
-                                <option value="Sandton & Bryanston">Sandton & Bryanston, GP</option>
-                                <option value="Centurion & Waterkloof">Centurion & Waterkloof, PTA</option>
-                                <option value="Sea Point & Claremont">Sea Point & Claremont, WC</option>
-                                <option value="Umhlanga">Umhlanga, KZN</option>
-                                <option value="Gqeberha">Gqeberha, EC</option>
-                                <option value="Bloemfontein">Bloemfontein, FS</option>
-                            </select>
+                            <input id="search-location" list="sa-locations" value="All SA" aria-label="Suburb or city" placeholder="Type a suburb or city" autocomplete="off" oninput="scheduleLocationFilter()" onchange="applyFilters()" class="w-full min-w-0 bg-transparent text-sm font-semibold text-navy-900 focus:outline-none" />
+                            <datalist id="sa-locations">
+                                <option value="All SA" label="All South Africa"></option>
+                                <option value="Randburg"></option>
+                                <option value="Sandton"></option>
+                                <option value="Bryanston"></option>
+                                <option value="Fourways"></option>
+                                <option value="Rosebank"></option>
+                                <option value="Midrand"></option>
+                                <option value="Roodepoort"></option>
+                                <option value="Soweto"></option>
+                                <option value="Johannesburg"></option>
+                                <option value="Centurion"></option>
+                                <option value="Waterkloof"></option>
+                                <option value="Pretoria"></option>
+                                <option value="Hatfield"></option>
+                                <option value="Menlyn"></option>
+                                <option value="Mamelodi"></option>
+                                <option value="Kempton Park"></option>
+                                <option value="Benoni"></option>
+                                <option value="Boksburg"></option>
+                                <option value="Alberton"></option>
+                                <option value="Germiston"></option>
+                                <option value="Edenvale"></option>
+                                <option value="Krugersdorp"></option>
+                                <option value="Vereeniging"></option>
+                                <option value="Cape Town"></option>
+                                <option value="Sea Point"></option>
+                                <option value="Claremont"></option>
+                                <option value="Rondebosch"></option>
+                                <option value="Bellville"></option>
+                                <option value="Durbanville"></option>
+                                <option value="Milnerton"></option>
+                                <option value="Table View"></option>
+                                <option value="Bloubergstrand"></option>
+                                <option value="Stellenbosch"></option>
+                                <option value="Paarl"></option>
+                                <option value="Somerset West"></option>
+                                <option value="George"></option>
+                                <option value="Mossel Bay"></option>
+                                <option value="Knysna"></option>
+                                <option value="Durban"></option>
+                                <option value="Umhlanga"></option>
+                                <option value="Ballito"></option>
+                                <option value="Pinetown"></option>
+                                <option value="Westville"></option>
+                                <option value="Pietermaritzburg"></option>
+                                <option value="Richards Bay"></option>
+                                <option value="Gqeberha"></option>
+                                <option value="Port Elizabeth"></option>
+                                <option value="East London"></option>
+                                <option value="Mthatha"></option>
+                                <option value="Bloemfontein"></option>
+                                <option value="Welkom"></option>
+                                <option value="Kimberley"></option>
+                                <option value="Polokwane"></option>
+                                <option value="Tzaneen"></option>
+                                <option value="Nelspruit"></option>
+                                <option value="Mbombela"></option>
+                                <option value="White River"></option>
+                                <option value="Rustenburg"></option>
+                                <option value="Mahikeng"></option>
+                                <option value="Potchefstroom"></option>
+                                <option value="Klerksdorp"></option>
+                            </datalist>
                         </div>
                     </div>
 
@@ -1048,10 +1103,7 @@
             }
 
             renderCategoryPills();
-            // Synchronize dropdown changes with the existing category tabs and directory filter.
-            document.getElementById('search-category').addEventListener('change', event => {
-                selectCategory(event.target.value);
-            });
+            document.getElementById('search-category').addEventListener('change', event => selectCategory(event.target.value));
             applyFilters();
             renderProjectsDrawer();
             updateProjectBadges();
@@ -1182,13 +1234,18 @@
                 applyFilters();
             }
         }
+        let locationFilterTimer;
+        function scheduleLocationFilter() {
+            clearTimeout(locationFilterTimer);
+            locationFilterTimer = setTimeout(applyFilters, 300);
+        }
         function locationMatches(pro, selection) {
-            if (selection === 'All SA') return true;
-            const area = (pro.city_suburb + ' ' + pro.province).toLowerCase();
+            if (!selection || !selection.trim() || selection.trim().toLowerCase() === 'all sa' || selection.trim().toLowerCase() === 'all south africa') return true;
+            const area = ((pro.city_suburb || '') + ' ' + (pro.province || '')).toLowerCase();
             if (selection === 'Sandton & Bryanston') return /sandton|bryanston/.test(area);
             if (selection === 'Centurion & Waterkloof') return /centurion|waterkloof/.test(area);
             if (selection === 'Sea Point & Claremont') return /sea point|claremont/.test(area);
-            return area.includes(selection.toLowerCase());
+            return area.includes(selection.trim().toLowerCase());
         }
         function applyFilters() {
             state.selectedLocation = document.getElementById('search-location').value;
