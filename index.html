@@ -1048,6 +1048,10 @@
             }
 
             renderCategoryPills();
+            // Synchronize dropdown changes with the existing category tabs and directory filter.
+            document.getElementById('search-category').addEventListener('change', event => {
+                selectCategory(event.target.value);
+            });
             applyFilters();
             renderProjectsDrawer();
             updateProjectBadges();
