@@ -634,7 +634,7 @@
 
                     <!-- Filter: SA Regulatory Compliance & Availability -->
                     <div class="pt-4 space-y-3">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">SA Compliance & Availability</label>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">SA Compliance</label>
                         
                         <label class="flex items-center justify-between cursor-pointer">
                             <span class="text-sm text-slate-700 font-medium">NHBRC Registered</span>
@@ -649,11 +649,6 @@
                         <label class="flex items-center justify-between cursor-pointer">
                             <span class="text-sm text-slate-700 font-medium">Public Liability Insured</span>
                             <input type="checkbox" id="filter-insured-only" onchange="applyFilters()" class="w-4 h-4 rounded accent-terracotta-500">
-                        </label>
-
-                        <label class="flex items-center justify-between cursor-pointer">
-                            <span class="text-sm text-slate-700 font-medium">Available This Week</span>
-                            <input type="checkbox" id="filter-available-soon" onchange="applyFilters()" class="w-4 h-4 rounded accent-terracotta-500">
                         </label>
                     </div>
                 </div>
@@ -1408,11 +1403,7 @@
             state.selectedCategory = document.getElementById('search-category').value;
             state.selectedLocation = document.getElementById('search-location').value;
             state.urgencyFilter = document.getElementById('search-urgency').value;
-            
-            if (state.urgencyFilter === 'Same-Day / Emergency' || state.urgencyFilter === 'This Week') {
-                state.availableSoon = true;
-                document.getElementById('filter-available-soon').checked = true;
-            }
+            // Timeline expresses homeowner preference; contractor availability is not tracked yet.
 
             renderCategoryPills();
             applyFilters();
@@ -1463,7 +1454,6 @@
             document.getElementById('filter-nhbrc-only').checked = false;
             document.getElementById('filter-coc-only').checked = false;
             document.getElementById('filter-insured-only').checked = false;
-            document.getElementById('filter-available-soon').checked = false;
             document.getElementById('sort-select').value = 'recommended';
 
             setRatingFilter(0);
@@ -1509,7 +1499,7 @@
             state.nhbrcOnly = document.getElementById('filter-nhbrc-only').checked;
             state.cocOnly = document.getElementById('filter-coc-only').checked;
             state.insuredOnly = document.getElementById('filter-insured-only').checked;
-            state.availableSoon = document.getElementById('filter-available-soon').checked;
+            state.availableSoon = false; // Availability filtering is disabled until verified data exists.
             state.sortBy = document.getElementById('sort-select').value;
             const filtered = CONTRACTORS.filter(pro => {
                 if (state.selectedCategory !== 'All' && pro.primary_trade !== state.selectedCategory) return false;
@@ -1520,7 +1510,7 @@
                 if (state.cocOnly && !pro.coc_registered) return false;
                 if (state.insuredOnly && !pro.insured) return false;
                 // Ratings and availability are not yet collected; never invent them.
-                if (state.minRating > 0 || state.availableSoon) return false;
+                if (state.minRating > 0) return false;
                 // Apply the maximum only to contractors who advertise an hourly amount.
                 // Quote-based and unspecified pricing remains discoverable.
                 if (state.maxRate < 1200 && pro.pricing_method === 'hourly_rate' &&
