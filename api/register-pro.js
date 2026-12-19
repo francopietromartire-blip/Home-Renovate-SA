@@ -1,5 +1,6 @@
 // HomeCraft SA: server-only registration endpoint. Do not expose SUPABASE_SECRET_KEY.
 const TRADES = new Set(['General Handyman','Building & Renovations','Plumbing & Geysers','Electrical & Solar','Painting & Waterproofing','Carpentry & Cupboards','Security & Gate Motors','Garden & Pool']);
+const PROFESSIONAL_TYPES = new Set(['General Contractor','Handyman / Trade Specialist']);
 const PROVINCES = new Set(['Gauteng','Western Cape','KwaZulu-Natal','Eastern Cape','Free State','Limpopo','Mpumalanga','North West','Northern Cape']);
 const text = (v, max = 200) => typeof v === 'string' && v.trim().length <= max ? v.trim() : null;
 const optional = (v, max = 150) => { const s = text(v ?? '', max); return s === '' ? null : s; };
@@ -47,6 +48,8 @@ module.exports = async function handler(req, res) {
   if (b.website) return res.status(200).json({ok:true});
   const full_name=text(b.fullName), business_name=text(b.businessName), email=text(b.email,254), mobile_number=text(b.phone,25);
   const primary_trade=text(b.trade), province=text(b.province), city_suburb=text(b.city), services_description=text(b.services,1000);
+    const professional_type = b.professionalType === undefined || b.professionalType === '' ? null : text(b.professionalType, 40);
+    if (professional_type !== null && !PROFESSIONAL_TYPES.has(professional_type)) return res.status(400).json({error:'Invalid professional type.'});
   const years_experience=Number(b.experience);
   if (![full_name,business_name,email,mobile_number,primary_trade,province,city_suburb,services_description].every(v => v && v.length > 0)
     || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
@@ -84,7 +87,7 @@ module.exports = async function handler(req, res) {
     console.error('Supabase environment variables missing or invalid.');
     return res.status(503).json({error:'Registration is temporarily unavailable.'});
   }
-  const row={full_name,business_name,email,mobile_number,primary_trade,years_experience,province,city_suburb,
+  const row={full_name,business_name,email,mobile_number,primary_trade,professional_type,years_experience,province,city_suburb,
     cipc_registration_number,nhbrc_registration_number,pirb_registration_number,electrical_registration_number,
     public_liability_insurance,services_description,information_confirmed:true,
     pricing_method,hourly_rate,callout_fee};
