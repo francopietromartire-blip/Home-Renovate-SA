@@ -82,6 +82,8 @@
         }
     </style>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <!-- Vercel Web Analytics (plain HTML) -->
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body class="antialiased selection:bg-terracotta-500 selection:text-white">
 
@@ -545,12 +547,11 @@
                 </div>
             </div>
 
-                          <!-- Public marketplace counters: sourced from existing public APIs -->
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-7" aria-label="HomeCraft SA marketplace statistics">
-                <div class="rounded-xl bg-white/10 border border-white/20 p-4"><div class="text-xs text-slate-300">Approved Professionals</div><strong id="hc-approved-count" class="block text-2xl text-white" aria-live="polite">...</strong></div>
-                <div class="rounded-xl bg-white/10 border border-white/20 p-4"><div class="text-xs text-slate-300">Available Projects</div><strong id="hc-projects-count" class="block text-2xl text-white" aria-live="polite">...</strong></div>
-                <div class="rounded-xl bg-white/10 border border-white/20 p-4"><div class="text-xs text-slate-300">Completed Projects</div><strong id="hc-completed-count" class="block text-2xl text-white" aria-live="polite">Not available</strong></div>
-              </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-7" aria-label="HomeCraft SA marketplace statistics">
+<div class="rounded-xl bg-white/10 border border-white/20 p-4"><div class="text-xs text-slate-300">Approved Professionals</div><strong id="hc-approved-count" class="block text-2xl text-white" aria-live="polite">...</strong></div>
+<div class="rounded-xl bg-white/10 border border-white/20 p-4"><div class="text-xs text-slate-300">Available Projects</div><strong id="hc-projects-count" class="block text-2xl text-white" aria-live="polite">...</strong></div>
+<div class="rounded-xl bg-white/10 border border-white/20 p-4"><div class="text-xs text-slate-300">Completed Projects</div><strong id="hc-completed-count" class="block text-2xl text-white">Not available</strong></div>
+</div>
 <!-- Trust Stats Strip -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-navy-800/80 text-xs sm:text-sm text-slate-300">
                 <div class="flex items-center gap-2.5">
@@ -1467,7 +1468,7 @@
                 const payload = await response.json();
                 if (!Array.isArray(payload.pros)) throw new Error('Unexpected directory response');
                 CONTRACTORS = payload.pros;
-                  document.getElementById('hc-approved-count').textContent = CONTRACTORS.length.toLocaleString('en-ZA');
+                document.getElementById('hc-approved-count').textContent = CONTRACTORS.length.toLocaleString('en-ZA');
             } catch (error) {
                 console.error('Unable to load approved professionals:', error);
                 directoryError = true;
@@ -2223,7 +2224,7 @@
             const data = await response.json();
             if (!Array.isArray(data.projects)) throw new Error('Invalid API response');
             approvedBrowseProjects = data.projects.filter(p => p.status === 'Approved');
-              document.getElementById('hc-projects-count').textContent = approvedBrowseProjects.length.toLocaleString('en-ZA');
+            document.getElementById('hc-projects-count').textContent = approvedBrowseProjects.length.toLocaleString('en-ZA');
             const select = document.getElementById('browse-trade');
             const selected = select.value;
             select.replaceChildren(new Option('All trades',''));
@@ -2234,7 +2235,7 @@
             console.error('Browse projects:', err);
             document.getElementById('browse-grid').replaceChildren();
             status.textContent = 'Unable to load approved projects. Please try Refresh projects.';
-              document.getElementById('hc-projects-count').textContent = 'Unavailable';
+            document.getElementById('hc-projects-count').textContent = 'Unavailable';
           }
         }
         function renderBrowseProjects() {
