@@ -1,5 +1,4 @@
-// Save this file as api/admin-analytics.js in HomeCraft SA.
-// Vercel access tokens are read ONLY on the server from environment variables.
+// Upload as api/admin-analytics.js. Keep tokens only in Vercel environment variables.
 const { authorized, send } = require('./_admin-auth');
 
 module.exports = async function handler(req, res) {
@@ -9,35 +8,33 @@ module.exports = async function handler(req, res) {
   }
   try {
     const admin = await authorized(req, res);
-    if (!admin) return; // authorized() already sent 401/403 when appropriate
-
+    if (!admin) return;
     const token = process.env.VERCEL_ANALYTICS_TOKEN;
     const projectId = process.env.VERCEL_ANALYTICS_PROJECT_ID;
     const teamId = process.env.VERCEL_ANALYTICS_TEAM_ID;
-    if (!token || !projectId) {
-      return send(res, 503, { error: 'Analytics server configuration is incomplete.' });
-    }
+    if (!token || !projectId) return send(res, 503, { error: 'Analytics configuration incomplete.' });
 
-    const since = new Date();
-    since.setUTCDate(since.getUTCDate() - 7);
-    const params = new URLSearchParams({ projectId, since: since.toISOString() });
+    const until = Date.now();
+    const since = until - 7 * 24 * 60 * 60 * 1000;
+    const params = new URLSearchParams({ projectId, since: String(since), until: String(until) });
     if (teamId) params.set('teamId', teamId);
-    const url = 'https://api.vercel.com/v1/query/web-analytics/visits/count?' + params;
-    const response = await fetch(url, {
+    const response = await fetch('https://api.vercel.com/v1/query/web-analytics/visits/count?' + params, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       signal: AbortSignal.timeout(10000)
     });
+    const body = await response.json().catch(() => ({}));
     if (!response.ok) {
-      return send(res, 502, { error: `Vercel Analytics request failed (${response.status}). Check token permissions and project settings.` });
+      // Show only Vercel's error category, not its raw body or any credentials.
+      const upstreamCode = typeof body?.error?.code === 'string' ? body.error.code.slice(0, 80) : null;
+      return send(res, 502, { error: 'Vercel Analytics request rejected.', upstreamStatus: response.status, upstreamCode });
     }
-    const result = await response.json();
-    const pageviews = result?.data?.pageviews;
-    const visitors = result?.data?.visitors;
+    const pageviews = body?.data?.pageviews;
+    const visitors = body?.data?.visitors;
     if (!Number.isFinite(pageviews) || !Number.isFinite(visitors)) {
-      return send(res, 502, { error: 'Unexpected analytics response format.' });
+      return send(res, 502, { error: 'Analytics response format needs adjustment.', dataFields: body?.data && typeof body.data === 'object' ? Object.keys(body.data).slice(0, 12) : [] });
     }
     return send(res, 200, { period: 'Last 7 days', pageviews, visitors });
-  } catch (err) {
+  } catch {
     return send(res, 503, { error: 'Analytics temporarily unavailable.' });
   }
 };
