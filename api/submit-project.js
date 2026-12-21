@@ -88,6 +88,30 @@ module.exports = async function handler(req, res) {
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.homeowner_email) ||
       !/^[0-9+() -]{10,25}$/.test(row.homeowner_phone))
     return res.status(400).json({error:'Please check required fields and privacy consent.'});
+  // Verify an optional signed-in homeowner with Supabase Auth before linking.
+  // Never accept homeowner_user_id from the request body or trust the contact email alone.
+  const authHeader = req.headers.authorization;
+  if (authHeader !== undefined) {
+    if (typeof authHeader !== 'string' || !/^Bearer [^\s]+$/.test(authHeader) || authHeader.length > 8192)
+      return res.status(401).json({error:'Invalid homeowner session. Please sign in again.'});
+    try {
+      const userResponse = await fetch(`${base}/auth/v1/user`, {
+        headers: {apikey:key, Authorization:authHeader}, signal:timeout()
+      });
+      if (userResponse.status === 401 || userResponse.status === 403)
+        return res.status(401).json({error:'Your sign-in has expired. Please sign in again.'});
+      if (!userResponse.ok) throw new Error('Auth service unavailable');
+      const user = await userResponse.json();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(user.id || '')))
+        return res.status(401).json({error:'Unable to verify homeowner identity.'});
+      if (String(user.email || '').trim().toLowerCase() !== row.homeowner_email.toLowerCase())
+        return res.status(400).json({error:'Please use your signed-in email address for this project, or sign out first.'});
+      row.homeowner_user_id = user.id;
+    } catch (error) {
+      console.error('Homeowner verification unavailable:', error.name);
+      return res.status(503).json({error:'Homeowner verification temporarily unavailable.'});
+    }
+  }
   try {
     const response = await fetch(`${base}/rest/v1/homeowner_projects`, {
       method:'POST', headers:{...supabaseHeaders,Prefer:'return=minimal'},
