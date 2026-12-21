@@ -1054,6 +1054,19 @@
 
                 <!-- Wizard Form -->
                 <form id="post-job-form" onsubmit="submitPostedJob(event)" class="p-6 sm:p-8">
+                      <!-- Optional homeowner sign-in reminder; guest submission remains available. -->
+                      <section id="job-auth-reminder" class="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4" aria-label="Optional homeowner sign in">
+                          <h3 class="font-bold text-sm text-navy-900">Keep track of your projects</h3>
+                          <p class="mt-1 text-sm text-slate-700">Sign in with your email before posting to automatically save this project to My Projects and follow its status. You can also continue without signing in, but the project will not automatically appear in My Projects.</p>
+                          <div class="flex flex-wrap gap-2 mt-3">
+                              <button type="button" onclick="openJobSignIn()" class="rounded-xl bg-navy-900 text-white px-4 py-2.5 text-sm font-semibold">Sign In with Email</button>
+                              <button type="button" onclick="continueJobAsGuest()" class="rounded-xl border border-sand-200 bg-white text-navy-900 px-4 py-2.5 text-sm font-semibold">Continue as Guest</button>
+                          </div>
+                      </section>
+                      <div id="job-signed-in-note" class="hidden mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4" role="status">
+                          <p class="font-semibold text-sm text-emerald-900">Signed in. New projects will be linked to your account.</p>
+                          <p id="job-signed-in-email" class="text-sm text-emerald-800 break-all mt-1"></p>
+                      </div>
                     <div class="absolute -left-[10000px]" aria-hidden="true"><label for="job-website">Website (leave blank)</label><input id="job-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
                     
                     <!-- STEP 1 -->
@@ -1238,7 +1251,8 @@
     <section id="homeowner-auth-panel" class="hidden p-5 bg-white border-b border-sand-200" aria-label="Homeowner sign in">
       <p id="homeowner-auth-status" class="text-sm text-slate-600 mb-3" role="status" aria-live="polite">Checking sign-in...</p>
       <form id="homeowner-signin-form" class="space-y-3 hidden">
-        <label for="homeowner-login-email" class="block text-sm font-semibold text-navy-900">Email used for your project</label>
+          <p class="text-sm text-slate-600">Enter your email and we'll send you a secure sign-in link. Open the email, follow the link, then return to Post a Project. No password is needed.</p>
+        <label for="homeowner-login-email" class="block text-sm font-semibold text-navy-900">Your email address</label>
         <input id="homeowner-login-email" type="email" required autocomplete="email" class="w-full border border-sand-200 rounded-xl p-3" placeholder="you@example.com">
         <button type="submit" class="bg-navy-900 text-white rounded-xl px-5 py-3 font-semibold">Email me a sign-in link</button>
       </form>
@@ -1722,9 +1736,29 @@
         }
 
         // --- 7. "POST A JOB" WIZARD MODAL ---
+        function syncJobSignInUI() {
+            const email = homeownerSession?.user?.email || '';
+            const signedIn = !!email;
+            document.getElementById('job-auth-reminder').classList.toggle('hidden', signedIn);
+            document.getElementById('job-signed-in-note').classList.toggle('hidden', !signedIn);
+            document.getElementById('job-signed-in-email').textContent = email;
+            const input = document.getElementById('job-owner-email');
+            input.readOnly = signedIn;
+            if (signedIn) input.value = email;
+        }
+        function openJobSignIn() {
+            closePostJobModal();
+            openProjectsDrawer('projects');
+            document.getElementById('homeowner-login-email')?.focus();
+        }
+        function continueJobAsGuest() {
+            document.getElementById('job-auth-reminder').classList.add('hidden');
+            document.getElementById('job-title').focus();
+        }
         function openPostJobModal() {
             state.wizardStep = 1;
             updateWizardUI();
+            syncJobSignInUI();
             document.getElementById('post-job-modal').classList.remove('hidden');
         }
 
@@ -1887,8 +1921,10 @@
                 form.reset();
                 if (jobTurnstileWidgetId !== null && window.turnstile) window.turnstile.reset(jobTurnstileWidgetId);
                 closePostJobModal();
-                showToast('Your project has been received. No contractor has been contacted yet.', 'success');
-                openProjectsDrawer('projects');
+                showToast(accessToken
+                    ? 'Project received and linked to My Projects. No contractor has been contacted yet.'
+                    : 'Project received as a guest. Sign in before your next project to track it in My Projects.', 'success');
+                if (accessToken) openProjectsDrawer('projects');
             } catch (error) {
                 console.error('Project submission failed:', error);
                 showToast(error.message || 'Unable to submit project. Please try again.', 'warning');
@@ -2327,6 +2363,7 @@ async function homeownerAuthChanged(session) {
   document.getElementById('homeowner-signin-form').classList.toggle('hidden',signedIn);
   document.getElementById('homeowner-signedin').classList.toggle('hidden',!signedIn);
   document.getElementById('homeowner-identity').textContent = signedIn ? session.user.email : '';
+    syncJobSignInUI();
   if (signedIn) await refreshHomeownerProjects();
   else { homeownerProjects=[]; authStatus('Sign in securely to see your saved projects.'); updateProjectBadges(); renderProjectsDrawer(); }
 }
