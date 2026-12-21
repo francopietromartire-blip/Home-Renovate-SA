@@ -1855,13 +1855,24 @@
             button.setAttribute('aria-busy', 'true');
             button.classList.add('opacity-60', 'cursor-wait');
             try {
+                // Send the current Supabase session token, never a user ID from the form.
+                // Anonymous submissions remain possible but cannot appear in My Projects.
+                const sessionResult = homeownerClient
+                    ? await homeownerClient.auth.getSession()
+                    : { data: { session: null }, error: null };
+                if (sessionResult.error) throw new Error('Unable to verify your sign-in. Please try again.');
+                const accessToken = sessionResult.data?.session?.access_token;
+                const headers = {'Content-Type':'application/json'};
+                if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
                 const response = await fetch('/api/submit-project', {
-                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    method: 'POST', headers,
                     body: JSON.stringify(payload)
                 });
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok || !result.ok) throw new Error(result.error || 'Project could not be submitted.');
-                // This drawer is session-only; the authoritative record is now in Supabase.
+                // Refresh the authenticated homeowner view from Supabase after insertion.
+                if (accessToken && homeownerClient) await refreshHomeownerProjects();
+                // Keep the existing session-only fallback for anonymous submissions.
                 state.projects.unshift({
                     id: 'proj-' + Date.now(),
                     title: escapeProjectText(`${payload.project_title} (${payload.project_location.split(',')[0]})`),
