@@ -1143,17 +1143,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Project Location (Suburb & City)</label>
-                                <select id="job-suburb" class="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-3 text-sm font-medium text-navy-900">
-                                    <option value="Sandton, Gauteng">Sandton, Gauteng</option>
-                                    <option value="Bryanston, Johannesburg">Bryanston, Johannesburg</option>
-                                    <option value="Centurion, Pretoria">Centurion, Pretoria</option>
-                                    <option value="Waterkloof, Pretoria">Waterkloof, Pretoria</option>
-                                    <option value="Sea Point, Cape Town">Sea Point, Cape Town</option>
-                                    <option value="Claremont, Cape Town">Claremont, Cape Town</option>
-                                    <option value="Umhlanga, KwaZulu-Natal">Umhlanga, KwaZulu-Natal</option>
-                                    <option value="Gqeberha, Eastern Cape">Gqeberha, Eastern Cape</option>
-                                    <option value="Bloemfontein, Free State">Bloemfontein, Free State</option>
-                                </select>
+                                <input type="text" id="job-suburb" name="job-suburb" autocomplete="address-level2" placeholder="e.g. Randburg, Johannesburg" maxlength="120" required aria-label="Project location, suburb and city" class="w-full bg-sand-50 border border-sand-200 rounded-xl px-4 py-3 text-sm font-medium text-navy-900 focus:outline-none focus:border-terracotta-500">
                             </div>
                         </div>
                     </div>
@@ -1752,6 +1742,17 @@
                 }
             }
 
+            if (state.wizardStep === 2) {
+                const locationInput = document.getElementById('job-suburb');
+                locationInput.value = locationInput.value.trim().replace(/\s+/g, ' ');
+                if (!locationInput.value) {
+                    locationInput.setCustomValidity('Please enter the suburb and city where the project will take place.');
+                    locationInput.reportValidity();
+                    locationInput.addEventListener('input', () => locationInput.setCustomValidity(''), { once: true });
+                    return;
+                }
+                locationInput.setCustomValidity('');
+            }
             if (state.wizardStep < 3) {
                 state.wizardStep++;
                 if (state.wizardStep === 3) { populateWizardSummary(); ensureJobTurnstile(); }
@@ -1842,7 +1843,7 @@
                 project_description: document.getElementById('job-description').value.trim(),
                 budget_range: document.querySelector('input[name="jobBudget"]:checked')?.value || '',
                 start_timeline: document.getElementById('job-timeline').value,
-                project_location: document.getElementById('job-suburb').value,
+                project_location: document.getElementById('job-suburb').value.trim().replace(/\s+/g, ' '),
                 homeowner_name: document.getElementById('job-owner-name').value.trim(),
                 homeowner_email: document.getElementById('job-owner-email').value.trim(),
                 homeowner_phone: document.getElementById('job-owner-phone').value.trim(),
