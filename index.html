@@ -110,6 +110,7 @@
                 <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
                     <button onclick="scrollToDirectory()" class="hover:text-navy-900 transition-colors py-1">Browse Pros</button>
                     <button onclick="openPostJobModal()" class="hover:text-navy-900 transition-colors py-1">Post a Job</button>
+                    <button type="button" onclick="openContractorSignIn()" class="hover:text-navy-900 transition-colors py-1">Contractor Sign In</button>
                     <button onclick="scrollToBrowseProjects()" class="hover:text-navy-900 transition-colors py-1">Browse Projects</button>
                     <button onclick="openProjectsDrawer('projects')" class="hover:text-navy-900 transition-colors py-1 flex items-center gap-1.5">
                         My Projects
@@ -126,6 +127,7 @@
                         <span id="mobile-project-badge" class="absolute -top-0.5 -right-0.5 bg-terracotta-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">2</span>
                     </button>
 
+                    <button type="button" onclick="openContractorSignIn()" class="md:hidden text-xs font-semibold text-navy-900 border border-sand-200 rounded-xl px-2 py-2">Pro Sign In</button>
                     <!-- Primary CTA -->
                     <button onclick="openPostJobModal()" class="bg-terracotta-500 hover:bg-terracotta-600 active:scale-[0.99] text-white font-semibold text-sm px-4 sm:px-5 py-2.5 rounded-xl shadow-sm shadow-terracotta-500/25 transition-all flex items-center gap-2">
                         <i class="fa-solid fa-plus text-xs"></i>
@@ -832,7 +834,31 @@
         </div>
     </div>
 
-    <!-- ================= FOOTER ================= -->
+    
+  <!-- Contractor sign-in is separate from the homeowner My Projects interface. -->
+  <div id="contractor-auth-modal" class="fixed inset-0 z-[110] hidden bg-navy-950/75 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="contractor-auth-title">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl relative">
+        <button type="button" onclick="closeContractorSignIn()" class="absolute top-3 right-4 text-slate-600 text-xl" aria-label="Close contractor sign in">&times;</button>
+        <h2 id="contractor-auth-title" class="font-display text-xl font-bold text-navy-900 mb-2">Contractor Sign In</h2>
+        <p class="text-sm text-slate-600 mb-4">Use the email registered with HomeCraft SA. Only approved contractors can access contractor features.</p>
+        <form id="contractor-auth-form" class="space-y-3">
+          <label for="contractor-auth-email" class="block text-sm font-semibold">Registered email address</label>
+          <input id="contractor-auth-email" type="email" required autocomplete="email" class="w-full border border-sand-200 rounded-xl p-3" placeholder="you@example.co.za">
+          <button id="contractor-auth-submit" type="submit" class="w-full bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold rounded-xl p-3">Email me a sign-in link</button>
+        </form>
+        <div id="contractor-auth-profile" class="hidden mt-4 space-y-2">
+          <p id="contractor-auth-business" class="font-semibold text-navy-900"></p>
+          <p id="contractor-auth-details" class="text-sm text-slate-600"></p>
+          <button type="button" onclick="closeContractorSignIn(); scrollToBrowseProjects()" class="rounded-xl bg-navy-900 text-white px-4 py-2 text-sm">Browse matching projects</button>
+        </div>
+        <p id="contractor-auth-status" role="status" aria-live="polite" class="text-sm text-slate-600 mt-4">Sign in to verify your contractor registration.</p>
+        <p class="text-xs text-slate-500 mt-3">Signing in here uses the same Supabase session as homeowner sign-in on this browser.</p>
+      </div>
+    </div>
+  </div>
+
+      <!-- ================= FOOTER ================= -->
     <footer class="bg-navy-950 text-slate-400 py-10 border-t border-navy-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <div class="flex items-center gap-2">
@@ -2482,6 +2508,81 @@ document.addEventListener('DOMContentLoaded',async()=>{
   if(error) authStatus('Unable to restore session: '+error.message);
   else await homeownerAuthChanged(data.session);
   if(location.hash.includes('access_token=')) history.replaceState(null,'',location.pathname+location.search);
+});
+</script>
+
+<script>
+// Contractor Magic Link UI. No contractor is authorized solely by a browser-side email match.
+function closeContractorSignIn() {
+  document.getElementById('contractor-auth-modal').classList.add('hidden');
+}
+function openContractorSignIn() {
+  document.getElementById('contractor-auth-modal').classList.remove('hidden');
+  checkContractorSession();
+}
+async function checkContractorSession() {
+  const status = document.getElementById('contractor-auth-status');
+  const profile = document.getElementById('contractor-auth-profile');
+  const form = document.getElementById('contractor-auth-form');
+  profile.classList.add('hidden');
+  form.classList.remove('hidden');
+  if (!homeownerClient) {
+    status.textContent = 'Authentication is not available. Please refresh and try again.';
+    return;
+  }
+  const { data, error } = await homeownerClient.auth.getSession();
+  if (error || !data?.session?.access_token) {
+    status.textContent = 'Enter your registered email to receive a secure sign-in link.';
+    return;
+  }
+  status.textContent = 'Checking your contractor approval...';
+  try {
+    const response = await fetch('/api/contractor-session', {
+      headers: { Authorization: 'Bearer ' + data.session.access_token }, cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) {
+      status.textContent = result.error || 'Contractor verification failed.';
+      return;
+    }
+    const pro = result.contractor;
+    document.getElementById('contractor-auth-business').textContent = pro.business_name || 'Approved contractor';
+    document.getElementById('contractor-auth-details').textContent = [pro.primary_trade, pro.city_suburb, pro.province].filter(Boolean).join(' · ');
+    profile.classList.remove('hidden');
+    form.classList.add('hidden');
+    status.textContent = 'Approved contractor verified. You can browse suggested projects below.';
+  } catch (err) {
+    status.textContent = 'Unable to verify your account right now. Please try again.';
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('contractor-auth-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const status = document.getElementById('contractor-auth-status');
+    const button = document.getElementById('contractor-auth-submit');
+    if (!homeownerClient) { status.textContent = 'Authentication is unavailable. Please refresh.'; return; }
+    const email = document.getElementById('contractor-auth-email').value.trim();
+    if (!email) return;
+    button.disabled = true;
+    status.textContent = 'Sending your sign-in link...';
+    try {
+      const { error } = await homeownerClient.auth.signInWithOtp({
+        email, options: { emailRedirectTo: location.origin + '/?contractor=1', shouldCreateUser: true }
+      });
+      status.textContent = error ? 'Could not send link: ' + error.message : 'Check your inbox for your sign-in link. Return using that link to verify your contractor account.';
+    } catch (err) {
+      status.textContent = 'Unable to send a sign-in link. Please try again.';
+    } finally { button.disabled = false; }
+  });
+  if (new URLSearchParams(location.search).get('contractor') === '1') {
+    // Supabase restores the Magic Link session asynchronously on page load.
+    const waitForClient = async () => {
+      for (let i = 0; i < 30 && !homeownerClient; i++) await new Promise(r => setTimeout(r, 100));
+      document.getElementById('contractor-auth-modal').classList.remove('hidden');
+      await checkContractorSession();
+    };
+    setTimeout(waitForClient, 250);
+  }
 });
 </script>
 </body>
