@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HomeCraft SA - Interest API Read-Only Test</title>
+<style>body{font:16px system-ui,sans-serif;max-width:640px;margin:3rem auto;padding:1rem;color:#132036}button{background:#132036;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer}button:disabled{opacity:.5}#result{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f1ec;padding:1rem;border-radius:8px}a{color:#164c8b}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script></head>
+<body><h1>Contractor Interest API Test</h1><p>This checks your existing contractor session and reads your own submitted interests. It does not create or change records.</p><button id="check" type="button">Check authenticated API</button><p id="result" role="status" aria-live="polite">Not tested yet.</p><p><a href="/">Return to HomeCraft SA</a></p>
+<script>
+(() => {
+  const button = document.getElementById('check');
+  const output = document.getElementById('result');
+  const url = 'https://cqegiprjyycfcbztjfqy.supabase.co';
+  const key = 'sb_publishable_t2QjaNLappVpEl5Q7kP08w_rwGilJpX';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    output.textContent = 'Checking...';
+    try {
+      if (!window.supabase?.createClient) throw new Error('Supabase library unavailable.');
+      const client = window.supabase.createClient(url, key, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit'}});
+      const {data,error} = await client.auth.getSession();
+      if (error || !data?.session?.access_token) {
+        output.textContent = 'No active session. Return to HomeCraft SA and sign in as an approved contractor.';
+        return;
+      }
+      const response = await fetch('/api/contractor-interest', {
+        method:'GET',headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
+      });
+      const result = await response.json().catch(() => ({}));
+      if (response.ok && result.ok && Array.isArray(result.interests)) {
+        output.textContent = 'PASS: HTTP '+response.status+'; authenticated contractor recognized. Existing interest records: '+result.interests.length+'.';
+      } else {
+        output.textContent = 'HTTP '+response.status+': '+String(result.error || 'Unexpected response.');
+      }
+    } catch(e) {output.textContent = 'Test could not complete: '+e.message;}
+    finally {button.disabled = false;}
+  });
+})();
+</script></body></html>
