@@ -2568,7 +2568,40 @@ function renderProjectsDrawer() {
             const state=document.createElement('p');
             state.className='text-xs text-terracotta-700';
             state.textContent='Interest status: '+(i.status || 'Submitted');
-            item.append(name,info,state);interestPanel.append(item);
+              item.append(name,info,state);
+              if(i.status==='interested') {
+                const shortlist=document.createElement('button');
+                shortlist.type='button';
+                shortlist.className='mt-2 rounded-xl bg-navy-900 text-white px-3 py-2 text-xs font-semibold disabled:opacity-60';
+                shortlist.textContent='Shortlist Contractor';
+                shortlist.addEventListener('click',async()=>{
+                  if(!window.confirm('Shortlist '+(i.business_name||'this contractor')+' for this project?')) return;
+                  shortlist.disabled=true;
+                  shortlist.textContent='Shortlisting...';
+                  try {
+                    const {data:sessionData,error:sessionError}=await homeownerClient.auth.getSession();
+                    if(sessionError || !sessionData?.session?.access_token ||
+                       sessionData.session.user?.id!==data.session.user?.id) throw new Error('Please sign in again.');
+                    const response=await fetch('/api/homeowner-project-interests',{
+                      method:'PATCH',
+                      headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionData.session.access_token},
+                      body:JSON.stringify({project_id:Number(p.id),contractor_id:i.contractor_id,status:'shortlisted'}),
+                      cache:'no-store'
+                    });
+                    const result=await response.json().catch(()=>({}));
+                    if(!response.ok || !result.ok) throw new Error(result.error||'Unable to shortlist contractor.');
+                    state.textContent='Interest status: shortlisted';
+                    shortlist.remove();
+                    showToast('Contractor shortlisted successfully.','success');
+                  } catch(error) {
+                    showToast(error.message||'Unable to shortlist contractor.','warning');
+                    shortlist.disabled=false;
+                    shortlist.textContent='Shortlist Contractor';
+                  }
+                });
+                item.append(shortlist);
+              }
+              interestPanel.append(item);
           });
         }catch(error){interestPanel.textContent=error.message || 'Unable to load interested contractors.';}
         finally{interestButton.disabled=false;}
