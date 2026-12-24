@@ -1,5 +1,5 @@
 'use strict';
-// HomeCraft SA: read-only interests for projects owned by the signed-in homeowner.
+// HomeCraft SA: interests and secure shortlisting for projects owned by the signed-in homeowner.
 // Place in api/homeowner-project-interests.js. Requires existing _admin-auth.js.
 const { supa, send } = require('./_admin-auth');
 const bearer = /^Bearer ([A-Za-z0-9._~-]+)$/;
@@ -8,8 +8,8 @@ const readJson = response => response.json().catch(() => null);
 
 module.exports = async function (req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
+  if (!['GET', 'PATCH'].includes(req.method)) {
+    res.setHeader('Allow', 'GET, PATCH');
     return send(res, 405, { error: 'Method not allowed.' });
   }
   const match = bearer.exec(req.headers.authorization || '');
@@ -24,6 +24,56 @@ module.exports = async function (req, res) {
     const user = await readJson(authResponse);
     if (!uuid.test(user?.id || '') || !user?.email_confirmed_at) {
       return send(res, 403, { error: 'Verified account required.' });
+    }
+
+    if (req.method === 'PATCH') {
+      // Require same-origin browser requests and JSON; never trust a client-supplied user ID.
+      const origin = req.headers.origin;
+      const host = req.headers.host;
+      if (!origin || !host || !/^https:\/\//.test(origin) || new URL(origin).host !== host) {
+        return send(res, 403, { error: 'Invalid request origin.' });
+      }
+      if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) {
+        return send(res, 415, { error: 'JSON required.' });
+      }
+      const body = req.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body) ||
+          Object.keys(body).sort().join(',') !== 'contractor_id,project_id,status') {
+        return send(res, 400, { error: 'Invalid request.' });
+      }
+      const projectId = body.project_id;
+      const contractorId = body.contractor_id;
+      if (!Number.isSafeInteger(projectId) || projectId <= 0 ||
+          !uuid.test(contractorId || '') || body.status !== 'shortlisted') {
+        return send(res, 400, { error: 'Invalid shortlist selection.' });
+      }
+      const ownerPath = '/rest/v1/homeowner_projects?select=id&id=eq.' + projectId
+        + '&homeowner_user_id=eq.' + encodeURIComponent(user.id) + '&limit=1';
+      const ownerResponse = await supa(ownerPath);
+      if (!ownerResponse.ok) return send(res, 502, { error: 'Unable to verify project ownership.' });
+      const owned = await readJson(ownerResponse);
+      if (!Array.isArray(owned)) return send(res, 502, { error: 'Invalid ownership response.' });
+      if (owned.length !== 1) return send(res, 403, { error: 'Project not available to this homeowner.' });
+      // Only currently approved contractors may be shortlisted.
+      const proResponse = await supa('/rest/v1/sa_pros?select=id&id=eq.' + contractorId
+        + '&application_status=eq.approved&limit=1');
+      if (!proResponse.ok) return send(res, 502, { error: 'Unable to verify contractor.' });
+      const pros = await readJson(proResponse);
+      if (!Array.isArray(pros)) return send(res, 502, { error: 'Invalid contractor response.' });
+      if (pros.length !== 1) return send(res, 409, { error: 'Contractor is not approved.' });
+      // Conditional update is atomic: no changes to already shortlisted/declined records.
+      const updatePath = '/rest/v1/contractor_project_interests?project_id=eq.' + projectId
+        + '&contractor_id=eq.' + contractorId + '&status=eq.interested';
+      const updatedResponse = await supa(updatePath, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+        body: JSON.stringify({ status: 'shortlisted' })
+      });
+      if (!updatedResponse.ok) return send(res, 502, { error: 'Unable to shortlist contractor.' });
+      const updated = await readJson(updatedResponse);
+      if (!Array.isArray(updated) || updated.length > 1) return send(res, 502, { error: 'Unexpected update response.' });
+      if (!updated.length) return send(res, 409, { error: 'Interest is no longer available for shortlisting. Refresh the list.' });
+      return send(res, 200, { ok: true, project_id: projectId, contractor_id: contractorId, status: 'shortlisted' });
     }
 
     // Privileged queries must enforce ownership explicitly. Do not accept project IDs.
