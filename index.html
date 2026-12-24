@@ -2522,7 +2522,58 @@ function renderProjectsDrawer() {
     const meta=document.createElement('p'); meta.className='text-sm text-slate-600'; meta.textContent=[p.trade_category,p.project_location].filter(Boolean).join(' | ');
     const status=document.createElement('p'); status.className='text-sm font-semibold text-terracotta-700'; status.textContent='Status: '+(p.project_status||'Pending');
     const details=document.createElement('p'); details.className='text-sm text-slate-600'; details.textContent='Budget: '+(p.budget_range||'Not specified')+' | Timeline: '+(p.start_timeline||'Not specified');
-    card.append(title,meta,status,details); box.append(card);
+      // Read-only, on-demand homeowner interest lookup. The server verifies ownership.
+      const interestButton=document.createElement('button');
+      interestButton.type='button';
+      interestButton.className='mt-2 rounded-xl border border-sand-200 bg-sand-50 px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-sand-100';
+      interestButton.textContent='View Interested Contractors';
+      interestButton.setAttribute('aria-expanded','false');
+      const interestPanel=document.createElement('div');
+      interestPanel.className='hidden rounded-xl border border-sand-200 bg-sand-50 p-3 space-y-2';
+      interestPanel.setAttribute('role','status');
+      interestButton.addEventListener('click',async()=>{
+        const opening=interestPanel.classList.contains('hidden');
+        interestPanel.classList.toggle('hidden',!opening);
+        interestButton.setAttribute('aria-expanded',String(opening));
+        if(!opening) return;
+        interestPanel.textContent='Loading interested contractors...';
+        interestButton.disabled=true;
+        try {
+          if(!homeownerClient) throw new Error('Please sign in again.');
+          const {data,error}=await homeownerClient.auth.getSession();
+          if(error || !data?.session?.access_token) throw new Error('Please sign in again.');
+          const response=await fetch('/api/homeowner-project-interests',{
+            method:'GET',headers:{Authorization:'Bearer '+data.session.access_token},cache:'no-store'
+          });
+          const result=await response.json().catch(()=>({}));
+          if(!response.ok || !result.ok || !Array.isArray(result.interests))
+            throw new Error(result.error || 'Unable to load interested contractors.');
+          if(!homeownerSession || homeownerSession.user?.id!==data.session.user?.id) return;
+          const matching=result.interests.filter(i=>String(i.project_id)===String(p.id));
+          interestPanel.replaceChildren();
+          if(!matching.length){interestPanel.textContent='No approved contractors have expressed interest yet.';return;}
+          const heading=document.createElement('p');
+          heading.className='text-sm font-bold text-navy-900';
+          heading.textContent=`Interested Contractors (${matching.length})`;
+          interestPanel.append(heading);
+          matching.forEach(i=>{
+            const item=document.createElement('div');
+            item.className='rounded-lg bg-white border border-sand-200 p-3';
+            const name=document.createElement('p');
+            name.className='font-semibold text-navy-900 text-sm';
+            name.textContent=i.business_name || 'Approved contractor';
+            const info=document.createElement('p');
+            info.className='text-xs text-slate-600';
+            info.textContent=[i.primary_trade,i.city_suburb,i.province].filter(Boolean).join(' | ');
+            const state=document.createElement('p');
+            state.className='text-xs text-terracotta-700';
+            state.textContent='Interest status: '+(i.status || 'Submitted');
+            item.append(name,info,state);interestPanel.append(item);
+          });
+        }catch(error){interestPanel.textContent=error.message || 'Unable to load interested contractors.';}
+        finally{interestButton.disabled=false;}
+      });
+      card.append(title,meta,status,details,interestButton,interestPanel); box.append(card);
   });
 }
 function updateProjectBadges() {
