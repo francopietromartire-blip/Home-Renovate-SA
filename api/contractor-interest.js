@@ -55,7 +55,29 @@ module.exports = async function (req, res) {
       if (!result.ok) return send(res, 502, { error: 'Unable to retrieve interests.' });
       const interests = await readJson(result);
       if (!Array.isArray(interests)) return send(res, 502, { error: 'Invalid interest response.' });
-      return send(res, 200, { ok: true, interests });
+      // Enrich only this authenticated contractor's shortlisted interests with project titles.
+      // Never return homeowner names, email addresses, phone numbers or private project fields.
+      const shortlistedIds = [...new Set(interests.filter(i => i.status === 'shortlisted')
+        .map(i => i.project_id))];
+      if (shortlistedIds.some(id => !Number.isSafeInteger(id) || id <= 0)) {
+        return send(res, 502, { error: 'Invalid project reference.' });
+      }
+      let titles = new Map();
+      if (shortlistedIds.length) {
+        const titlePath = '/rest/v1/homeowner_projects?select=id,project_title'
+          + '&id=in.(' + shortlistedIds.join(',') + ')&limit=1000';
+        const titleResponse = await supa(titlePath);
+        if (!titleResponse.ok) return send(res, 502, { error: 'Unable to retrieve shortlisted project titles.' });
+        const rows = await readJson(titleResponse);
+        if (!Array.isArray(rows)) return send(res, 502, { error: 'Invalid project title response.' });
+        titles = new Map(rows.map(p => [p.id, p.project_title]));
+      }
+      const notifications = interests.filter(i => i.status === 'shortlisted').map(i => ({
+        project_id: i.project_id,
+        project_title: titles.get(i.project_id) || 'Project #' + i.project_id,
+        status: 'shortlisted'
+      }));
+      return send(res, 200, { ok: true, interests, notifications });
     }
 
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
