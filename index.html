@@ -2574,14 +2574,23 @@ function renderProjectsDrawer() {
             state.textContent='Interest status: '+(i.status || 'Submitted');
               item.append(name,info,state);
               if(i.status==='interested') {
+                const actions=document.createElement('div');
+                actions.className='mt-2 flex flex-wrap gap-2';
                 const shortlist=document.createElement('button');
+                const decline=document.createElement('button');
                 shortlist.type='button';
-                shortlist.className='mt-2 rounded-xl bg-navy-900 text-white px-3 py-2 text-xs font-semibold disabled:opacity-60';
+                decline.type='button';
+                shortlist.className='rounded-xl bg-navy-900 text-white px-3 py-2 text-xs font-semibold disabled:opacity-60';
+                decline.className='rounded-xl border border-red-300 bg-white text-red-800 px-3 py-2 text-xs font-semibold disabled:opacity-60';
                 shortlist.textContent='Shortlist Contractor';
-                shortlist.addEventListener('click',async()=>{
-                  if(!window.confirm('Shortlist '+(i.business_name||'this contractor')+' for this project?')) return;
+                decline.textContent='Decline Contractor';
+                async function decideContractor(nextStatus) {
+                  const verb=nextStatus==='shortlisted'?'Shortlist':'Decline';
+                  if(!window.confirm(verb+' '+(i.business_name||'this contractor')+' for this project?')) return;
                   shortlist.disabled=true;
-                  shortlist.textContent='Shortlisting...';
+                  decline.disabled=true;
+                  const chosen=nextStatus==='shortlisted'?shortlist:decline;
+                  chosen.textContent=nextStatus==='shortlisted'?'Shortlisting...':'Declining...';
                   try {
                     const {data:sessionData,error:sessionError}=await homeownerClient.auth.getSession();
                     if(sessionError || !sessionData?.session?.access_token ||
@@ -2589,21 +2598,28 @@ function renderProjectsDrawer() {
                     const response=await fetch('/api/homeowner-project-interests',{
                       method:'PATCH',
                       headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionData.session.access_token},
-                      body:JSON.stringify({project_id:Number(p.id),contractor_id:i.contractor_id,status:'shortlisted'}),
+                      body:JSON.stringify({project_id:Number(p.id),contractor_id:i.contractor_id,status:nextStatus}),
                       cache:'no-store'
                     });
                     const result=await response.json().catch(()=>({}));
-                    if(!response.ok || !result.ok) throw new Error(result.error||'Unable to shortlist contractor.');
-                    state.textContent='Interest status: shortlisted';
-                    shortlist.remove();
-                    showToast('Contractor shortlisted successfully.','success');
+                    if(!response.ok || !result.ok || result.status!==nextStatus)
+                      throw new Error(result.error||'Unable to update contractor status.');
+                    state.textContent='Interest status: '+nextStatus;
+                    i.status=nextStatus;
+                    actions.remove();
+                    showToast(nextStatus==='shortlisted'?'Contractor shortlisted successfully.':'Contractor declined successfully.','success');
                   } catch(error) {
-                    showToast(error.message||'Unable to shortlist contractor.','warning');
+                    showToast(error.message||'Unable to update contractor status.','warning');
                     shortlist.disabled=false;
+                    decline.disabled=false;
                     shortlist.textContent='Shortlist Contractor';
+                    decline.textContent='Decline Contractor';
                   }
-                });
-                item.append(shortlist);
+                }
+                shortlist.addEventListener('click',()=>decideContractor('shortlisted'));
+                decline.addEventListener('click',()=>decideContractor('declined'));
+                actions.append(shortlist,decline);
+                item.append(actions);
               }
               interestPanel.append(item);
           });
