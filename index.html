@@ -108,7 +108,8 @@
 
                 <!-- Desktop Navigation -->
                 <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-                    <button onclick="scrollToDirectory()" class="hover:text-navy-900 transition-colors py-1">Browse Pros</button>
+                                          <button type="button" onclick="openProRegistrationModal()" class="hover:text-navy-900 transition-colors py-1">Register as a SA Pro</button>
+<button onclick="scrollToDirectory()" class="hover:text-navy-900 transition-colors py-1">Browse Pros</button>
                     <button type="button" onclick="openContractorSignIn()" class="hover:text-navy-900 transition-colors py-1">Contractor Sign In</button>
                     <button onclick="scrollToBrowseProjects()" class="hover:text-navy-900 transition-colors py-1">Browse Projects</button>
                     <button onclick="openProjectsDrawer('projects')" class="hover:text-navy-900 transition-colors py-1 flex items-center gap-1.5">
@@ -871,7 +872,7 @@
             <div class="flex flex-wrap justify-center gap-6">
                 <button onclick="openPostJobModal()" class="hover:text-white transition-colors">Post a Project</button>
                 <button onclick="openProjectsDrawer('projects')" class="hover:text-white transition-colors">My Projects</button>
-                <button type="button" onclick="openProRegistrationModal()" class="hover:text-white transition-colors">Register as a SA Pro</button>
+                
                 <span>NHBRC & CoC Standards</span>
             </div>
         </div>
