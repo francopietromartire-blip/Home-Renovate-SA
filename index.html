@@ -118,23 +118,32 @@
                     </button>
                 </nav>
 
-                <!-- Action Buttons -->
-                <div class="flex items-center gap-2.5 sm:gap-3">
-                    <!-- My Projects Mobile/Compact Trigger -->
-                    <button onclick="openProjectsDrawer('projects')" class="md:hidden relative p-2.5 rounded-xl text-navy-900 hover:bg-sand-100 transition-colors" title="My Projects">
+                <!-- Action Buttons: compact mobile header, unchanged desktop CTA -->
+                <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                    <button onclick="openProjectsDrawer('projects')" class="hidden md:hidden relative p-2 rounded-xl text-navy-900" title="My Projects" aria-label="My Projects">
                         <i class="fa-solid fa-folder-open text-lg"></i>
                         <span id="mobile-project-badge" class="absolute -top-0.5 -right-0.5 bg-terracotta-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">2</span>
                     </button>
-
-                    <button type="button" onclick="openContractorSignIn()" class="md:hidden text-xs font-semibold text-navy-900 border border-sand-200 rounded-xl px-2 py-2">Pro Sign In</button>
-                    <!-- Primary CTA -->
-                    <button onclick="openPostJobModal()" class="bg-terracotta-500 hover:bg-terracotta-600 active:scale-[0.99] text-white font-semibold text-sm px-4 sm:px-5 py-2.5 rounded-xl shadow-sm shadow-terracotta-500/25 transition-all flex items-center gap-2">
-                        <i class="fa-solid fa-plus text-xs"></i>
-                        <span>Post a Project</span>
+                    <button type="button" onclick="openPostJobModal()" class="bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold text-xs sm:text-sm px-2.5 sm:px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-plus text-xs"></i><span class="md:hidden">Post</span><span class="hidden md:inline">Post a Project</span>
+                    </button>
+                    <button type="button" id="mobile-menu-toggle" aria-label="Open navigation menu" aria-controls="mobile-navigation" aria-expanded="false" onclick="toggleMobileMenu()" class="md:hidden border border-sand-200 rounded-xl w-10 h-10 flex items-center justify-center text-navy-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-terracotta-500">
+                        <i class="fa-solid fa-bars" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
         </div>
+        <!-- Mobile-only navigation: reuses the same actions as desktop -->
+        <nav id="mobile-navigation" aria-label="Mobile navigation" class="hidden md:hidden border-t border-sand-200 bg-white px-4 py-3 shadow-lg">
+            <div class="flex flex-col gap-1 text-sm font-semibold text-navy-900">
+                <button type="button" onclick="closeMobileMenu(); openProRegistrationModal()" class="text-left rounded-xl px-4 py-3 hover:bg-sand-50">Register as Contractor</button>
+                <button type="button" onclick="closeMobileMenu(); scrollToDirectory()" class="text-left rounded-xl px-4 py-3 hover:bg-sand-50">Browse Contractors</button>
+                <button type="button" onclick="closeMobileMenu(); openContractorSignIn()" class="text-left rounded-xl px-4 py-3 hover:bg-sand-50">Contractor Sign In</button>
+                <button type="button" onclick="closeMobileMenu(); scrollToBrowseProjects()" class="text-left rounded-xl px-4 py-3 hover:bg-sand-50">Browse Projects</button>
+                <button type="button" onclick="closeMobileMenu(); openProjectsDrawer('projects')" class="text-left rounded-xl px-4 py-3 hover:bg-sand-50">Projects Sign In / My Projects</button>
+                <button type="button" onclick="closeMobileMenu(); openPostJobModal()" class="text-left rounded-xl px-4 py-3 bg-terracotta-500 text-white">Post a Project</button>
+            </div>
+        </nav>
     </header>
 
     <!-- ================= 2. HERO & SMART SEARCH SECTION ================= -->
@@ -2791,5 +2800,28 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
+    <script>
+      function closeMobileMenu() {
+        const menu = document.getElementById('mobile-navigation');
+        const toggle = document.getElementById('mobile-menu-toggle');
+        if (!menu || !toggle) return;
+        menu.classList.add('hidden');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Open navigation menu');
+      }
+      function toggleMobileMenu() {
+        const menu = document.getElementById('mobile-navigation');
+        const toggle = document.getElementById('mobile-menu-toggle');
+        const opening = menu.classList.contains('hidden');
+        menu.classList.toggle('hidden', !opening);
+        toggle.setAttribute('aria-expanded', String(opening));
+        toggle.setAttribute('aria-label', opening ? 'Close navigation menu' : 'Open navigation menu');
+      }
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMobileMenu(); });
+      document.addEventListener('click', e => {
+        if (!e.target.closest('#mobile-navigation, #mobile-menu-toggle')) closeMobileMenu();
+      });
+      window.addEventListener('resize', () => { if (window.innerWidth >= 768) closeMobileMenu(); });
+    </script>
 </body>
 </html>
