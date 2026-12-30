@@ -2132,22 +2132,12 @@
             messageStatus('Loading shortlisted conversations...');
             try {
                 const session = await messagingSession();
-                // First ask for this user's own contractor interests. The API authenticates
-                // and checks approval; a non-contractor gets 403, then we use homeowner API.
-                const contractorResponse = await fetch('/api/contractor-interest', {
-                    headers: {Authorization: 'Bearer ' + session.access_token}, cache: 'no-store'
-                });
+                // The Homeowner Command Center uses the homeowner endpoint directly when
+                // the signed-in account owns projects. Contractor-only accounts retain
+                // their existing contractor endpoint and shortlisted notifications.
+                const isHomeowner = Array.isArray(homeownerProjects) && homeownerProjects.length > 0;
                 let threads;
-                if (contractorResponse.ok) {
-                    const result = await contractorResponse.json().catch(() => ({}));
-                    if (!result.ok || !Array.isArray(result.interests) || !Array.isArray(result.notifications))
-                        throw new Error('Invalid contractor conversation response.');
-                    const titles = new Map(result.notifications.map(n => [String(n.project_id), n.project_title]));
-                    threads = result.interests.filter(i => i.status === 'shortlisted' &&
-                        MESSAGE_UUID.test(String(i.id || '')))
-                        .map(i => ({id: i.id, title: titles.get(String(i.project_id)) || 'Project #' + i.project_id,
-                            contractor: 'Homeowner conversation'}));
-                } else if (contractorResponse.status === 403) {
+                if (isHomeowner) {
                     const homeownerResponse = await fetch('/api/homeowner-project-interests', {
                         headers: {Authorization: 'Bearer ' + session.access_token}, cache: 'no-store'
                     });
@@ -2160,8 +2150,21 @@
                         .map(i => ({id: i.id, title: owned.get(String(i.project_id)).project_title || 'Project',
                             contractor: i.business_name || 'Approved contractor'}));
                 } else {
+                    const contractorResponse = await fetch('/api/contractor-interest', {
+                        headers: {Authorization: 'Bearer ' + session.access_token}, cache: 'no-store'
+                    });
+                    if (!contractorResponse.ok) {
+                        const result = await contractorResponse.json().catch(() => ({}));
+                        throw new Error(result.error || 'Unable to check contractor conversations.');
+                    }
                     const result = await contractorResponse.json().catch(() => ({}));
-                    throw new Error(result.error || 'Unable to check contractor conversations.');
+                    if (!result.ok || !Array.isArray(result.interests) || !Array.isArray(result.notifications))
+                        throw new Error('Invalid contractor conversation response.');
+                    const titles = new Map(result.notifications.map(n => [String(n.project_id), n.project_title]));
+                    threads = result.interests.filter(i => i.status === 'shortlisted' &&
+                        MESSAGE_UUID.test(String(i.id || '')))
+                        .map(i => ({id: i.id, title: titles.get(String(i.project_id)) || 'Project #' + i.project_id,
+                            contractor: 'Homeowner conversation'}));
                 }
                 const current = await messagingSession();
                 if (version !== messageRequestVersion || current.user.id !== session.user.id) return;
