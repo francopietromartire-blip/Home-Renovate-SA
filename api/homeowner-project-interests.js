@@ -89,7 +89,7 @@ module.exports = async function (req, res) {
     if (ids.length !== projects.length) return send(res, 502, { error: 'Invalid project identifiers.' });
 
     // Fetch interests only for the caller's verified projects.
-    const interestPath = '/rest/v1/contractor_project_interests?select=project_id,contractor_id,status,created_at'
+    const interestPath = '/rest/v1/contractor_project_interests?select=id,project_id,contractor_id,status,created_at'
       + '&project_id=in.(' + ids.join(',') + ')&order=created_at.desc&limit=1001';
     const interestResponse = await supa(interestPath);
     if (!interestResponse.ok) return send(res, 502, { error: 'Unable to retrieve interests.' });
@@ -114,6 +114,7 @@ module.exports = async function (req, res) {
       const c = approved.get(i.contractor_id);
       if (!c) return [];
       return [{
+        id: i.id,
         project_id: i.project_id,
         contractor_id: i.contractor_id,
         business_name: c.business_name,
