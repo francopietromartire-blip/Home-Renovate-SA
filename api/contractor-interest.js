@@ -116,7 +116,7 @@ module.exports = async function (req, res) {
     }
     return send(res, 201, { ok: true, project_id: saved[0].project_id, status: saved[0].status });
   } catch (error) {
-    console.error('contractor-interest:', error.name);
+    console.error('contractor-interest:', { name: error?.name, code: error?.code || null, message: error?.message });
     return send(res, 503, { error: 'Service temporarily unavailable.' });
   }
 };
