@@ -1753,19 +1753,7 @@
 
             state.projects.unshift(newProj);
 
-            // Add initial chat message
-            if (!state.chats[pro.id]) state.chats[pro.id] = [];
-            state.chats[pro.id].push({
-                sender: 'user',
-                text: `Hi ${pro.leadPro.split(' ')[0]}, I just submitted a ${reqType.toLowerCase()} for ${room} on ${date} (${windowTime}). Details: ${notes}`,
-                time: 'Just now'
-            });
-            state.chats[pro.id].push({
-                sender: 'pro',
-                text: `Thanks for reaching out! We received your request for ${date} and will confirm arrival details shortly.`,
-                time: 'Just now'
-            });
-
+            // Demo booking does not create real messages or simulated contractor replies.
             updateProjectBadges();
             renderProjectsDrawer();
             document.getElementById('booking-form').reset();
@@ -1993,7 +1981,7 @@
             document.getElementById('projects-drawer').classList.add('hidden');
         }
 
-        function switchDrawerTab(tab) {
+        function switchDrawerTab(tab, preferredInterestId = null) {
             const projTab = document.getElementById('drawer-tab-projects');
             const msgTab = document.getElementById('drawer-tab-messages');
             const projView = document.getElementById('drawer-view-projects');
@@ -2014,7 +2002,7 @@
                 msgView.classList.remove('hidden');
                 projView.classList.add('hidden');
                 document.getElementById('unread-msg-dot')?.classList.add('hidden');
-                renderChatThreads();
+                loadMessageThreads(preferredInterestId);
             }
         }
 
@@ -2101,101 +2089,175 @@
             renderProjectsDrawer();
         }
 
-        // --- 9. LIVE MESSAGING SIMULATION ---
-        function openChatWithPro(proId) {
-            state.activeChatProId = proId;
-            if (!state.chats[proId]) {
-                const pro = CONTRACTORS.find(p => p.id === proId);
-                state.chats[proId] = [
-                    { sender: 'pro', text: `Hi there! I'm ${pro ? pro.leadPro : 'your pro'}. Let me know how I can help with your home project.`, time: 'Today' }
-                ];
-            }
-            openProjectsDrawer('messages');
+        // --- 9. AUTHENTICATED PROJECT MESSAGING ---
+        const MESSAGE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        let messageThreads = [];
+        let activeMessageInterest = null;
+        let messageRequestVersion = 0;
+        let messageSending = false;
+        function messageStatus(text) {
+            document.getElementById('chat-messages-box').textContent = text;
         }
-
-        function renderChatThreads() {
-            const threadsBar = document.getElementById('chat-threads-bar');
-            const proIds = Object.keys(state.chats);
-
-            threadsBar.innerHTML = proIds.map(pid => {
-                const pro = CONTRACTORS.find(p => p.id === pid);
-                if (!pro) return '';
-                const isActive = pid === state.activeChatProId;
-                return `
-                    <button onclick="selectChatThread('${pid}')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold whitespace-nowrap transition-all ${
-                        isActive 
-                        ? 'bg-navy-900 text-white border-navy-900' 
-                        : 'bg-white text-navy-900 border-sand-200 hover:bg-sand-100'
-                    }">
-                        <img src="${pro.avatar}" class="w-5 h-5 rounded-full object-cover">
-                        <span>${pro.leadPro}</span>
-                    </button>
-                `;
-            }).join('');
-
-            renderActiveChatMessages();
-        }
-
-        function selectChatThread(proId) {
-            state.activeChatProId = proId;
+        function resetMessaging() {
+            ++messageRequestVersion;
+            messageThreads = [];
+            activeMessageInterest = null;
             renderChatThreads();
+            document.getElementById('drawer-msg-count').textContent = '0';
         }
-
-        function renderActiveChatMessages() {
+        async function messagingSession() {
+            if (!homeownerClient) throw new Error('Please sign in first.');
+            const {data,error} = await homeownerClient.auth.getSession();
+            if (error || !data?.session?.access_token || !data.session.user?.id)
+                throw new Error('Please sign in again.');
+            return data.session;
+        }
+        async function messagingRequest(url, options = {}) {
+            const session = await messagingSession();
+            const response = await fetch(url, {
+                ...options, cache: 'no-store',
+                headers: {...options.headers, Authorization: 'Bearer ' + session.access_token}
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.ok) throw new Error(result.error || 'Messaging request failed.');
+            const current = await messagingSession();
+            if (current.user.id !== session.user.id) throw new Error('Account changed. Reopen Messages.');
+            return result;
+        }
+        async function loadMessageThreads(preferredId = null) {
+            const version = ++messageRequestVersion;
+            messageThreads = [];
+            activeMessageInterest = null;
+            renderChatThreads();
+            messageStatus('Loading shortlisted conversations...');
+            try {
+                const session = await messagingSession();
+                // First ask for this user's own contractor interests. The API authenticates
+                // and checks approval; a non-contractor gets 403, then we use homeowner API.
+                const contractorResponse = await fetch('/api/contractor-interest', {
+                    headers: {Authorization: 'Bearer ' + session.access_token}, cache: 'no-store'
+                });
+                let threads;
+                if (contractorResponse.ok) {
+                    const result = await contractorResponse.json().catch(() => ({}));
+                    if (!result.ok || !Array.isArray(result.interests) || !Array.isArray(result.notifications))
+                        throw new Error('Invalid contractor conversation response.');
+                    const titles = new Map(result.notifications.map(n => [String(n.project_id), n.project_title]));
+                    threads = result.interests.filter(i => i.status === 'shortlisted' &&
+                        MESSAGE_UUID.test(String(i.id || '')))
+                        .map(i => ({id: i.id, title: titles.get(String(i.project_id)) || 'Project #' + i.project_id,
+                            contractor: 'Homeowner conversation'}));
+                } else if (contractorResponse.status === 403) {
+                    const homeownerResponse = await fetch('/api/homeowner-project-interests', {
+                        headers: {Authorization: 'Bearer ' + session.access_token}, cache: 'no-store'
+                    });
+                    const result = await homeownerResponse.json().catch(() => ({}));
+                    if (!homeownerResponse.ok || !result.ok || !Array.isArray(result.interests))
+                        throw new Error(result.error || 'Unable to load homeowner conversations.');
+                    const owned = new Map(homeownerProjects.map(p => [String(p.id), p]));
+                    threads = result.interests.filter(i => i.status === 'shortlisted' &&
+                        MESSAGE_UUID.test(String(i.id || '')) && owned.has(String(i.project_id)))
+                        .map(i => ({id: i.id, title: owned.get(String(i.project_id)).project_title || 'Project',
+                            contractor: i.business_name || 'Approved contractor'}));
+                } else {
+                    const result = await contractorResponse.json().catch(() => ({}));
+                    throw new Error(result.error || 'Unable to check contractor conversations.');
+                }
+                const current = await messagingSession();
+                if (version !== messageRequestVersion || current.user.id !== session.user.id) return;
+                messageThreads = threads;
+                renderChatThreads();
+                document.getElementById('drawer-msg-count').textContent = String(threads.length);
+                if (!threads.length) {
+                    messageStatus('No shortlisted conversations available yet.');
+                    return;
+                }
+                const choice = threads.find(t => t.id === preferredId) || threads[0];
+                await selectChatThread(choice.id);
+            } catch (error) {
+                if (version === messageRequestVersion) messageStatus(error.message || 'Unable to load conversations.');
+            }
+        }
+        // Legacy directory/booking buttons must never start a simulated private chat.
+        function openChatWithPro() {
+            openProjectsDrawer('messages');
+            messageStatus('Select a shortlisted project conversation to message a contractor.');
+        }
+        function renderChatThreads() {
+            const bar = document.getElementById('chat-threads-bar');
+            bar.replaceChildren();
+            for (const thread of messageThreads) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'shrink-0 rounded-xl border px-3 py-2 text-xs font-semibold ' +
+                    (thread.id === activeMessageInterest ? 'bg-navy-900 text-white' : 'bg-white text-navy-900');
+                button.textContent = thread.contractor + ' · ' + thread.title;
+                button.addEventListener('click', () => selectChatThread(thread.id));
+                bar.append(button);
+            }
+            const input = document.getElementById('chat-input');
+            input.disabled = !activeMessageInterest || messageSending;
+            input.maxLength = 2000;
+            input.placeholder = activeMessageInterest ? 'Write a message...' : 'Select a shortlisted conversation first';
+            input.form.querySelector('button[type="submit"]').disabled = input.disabled;
+        }
+        async function selectChatThread(interestId) {
+            if (!messageThreads.some(t => t.id === interestId)) return;
+            activeMessageInterest = interestId;
+            const version = ++messageRequestVersion;
+            renderChatThreads();
+            messageStatus('Loading messages...');
+            try {
+                const result = await messagingRequest('/api/project-messages?interest_id=' + encodeURIComponent(interestId));
+                if (version !== messageRequestVersion || activeMessageInterest !== interestId) return;
+                if (!Array.isArray(result.messages)) throw new Error('Invalid messages response.');
+                renderActiveChatMessages(result.messages);
+            } catch (error) {
+                if (version === messageRequestVersion) messageStatus(error.message || 'Unable to load messages.');
+            }
+        }
+        function renderActiveChatMessages(messages) {
             const box = document.getElementById('chat-messages-box');
-            const messages = state.chats[state.activeChatProId] || [];
-
-            box.innerHTML = messages.map(m => {
-                const isUser = m.sender === 'user';
-                return `
-                    <div class="flex flex-col ${isUser ? 'items-end' : 'items-start'}">
-                        <div class="max-w-[82%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
-                            isUser 
-                            ? 'bg-terracotta-500 text-white rounded-br-xs' 
-                            : 'bg-white border border-sand-200 text-navy-900 rounded-bl-xs shadow-2xs'
-                        }">
-                            ${m.text}
-                        </div>
-                        <span class="text-[10px] text-slate-400 mt-1 px-1">${m.time}</span>
-                    </div>
-                `;
-            }).join('');
-
+            box.replaceChildren();
+            if (!messages.length) { box.textContent = 'No messages yet. Start the conversation below.'; return; }
+            const userId = homeownerSession?.user?.id;
+            for (const m of messages) {
+                const mine = m.sender_user_id === userId;
+                const row = document.createElement('div');
+                row.className = 'flex flex-col ' + (mine ? 'items-end' : 'items-start');
+                const bubble = document.createElement('p');
+                bubble.className = 'max-w-[82%] px-4 py-2.5 rounded-2xl text-sm whitespace-pre-wrap break-words ' +
+                    (mine ? 'bg-terracotta-500 text-white' : 'bg-white border border-sand-200 text-navy-900');
+                bubble.textContent = String(m.message_text || '');
+                const time = document.createElement('small');
+                time.className = 'text-slate-500 mt-1';
+                const date = new Date(m.created_at);
+                time.textContent = Number.isNaN(date.getTime()) ? '' : date.toLocaleString('en-ZA');
+                row.append(bubble,time); box.append(row);
+            }
             box.scrollTop = box.scrollHeight;
         }
-
-        function sendChatMessage(e) {
-            e.preventDefault();
+        async function sendChatMessage(event) {
+            event.preventDefault();
+            if (messageSending || !activeMessageInterest) return;
             const input = document.getElementById('chat-input');
             const text = input.value.trim();
-            if (!text) return;
-
-            const pid = state.activeChatProId;
-            if (!state.chats[pid]) state.chats[pid] = [];
-
-            state.chats[pid].push({
-                sender: 'user',
-                text: text,
-                time: 'Just now'
-            });
-            input.value = '';
-            renderActiveChatMessages();
-
-            // Simulated automated contractor reply
-            const pro = CONTRACTORS.find(p => p.id === pid);
-            setTimeout(() => {
-                state.chats[pid].push({
-                    sender: 'pro',
-                    text: `Got it, thanks for the update! I'll note that on your project file and follow up shortly.`,
-                    time: 'Just now'
+            if (!text || text.length > 2000) { messageStatus('Enter a message of 1 to 2000 characters.'); return; }
+            const interestId = activeMessageInterest;
+            messageSending = true; renderChatThreads();
+            try {
+                await messagingRequest('/api/project-messages', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({interest_id: interestId, message_text: text})
                 });
-                if (!document.getElementById('drawer-view-messages').classList.contains('hidden')) {
-                    renderActiveChatMessages();
+                if (activeMessageInterest === interestId) {
+                    input.value = '';
+                    await selectChatThread(interestId);
                 }
-            }, 900);
+            } catch (error) {
+                messageStatus(error.message || 'Unable to send message. Your text remains in the input.');
+            } finally { messageSending = false; renderChatThreads(); }
         }
-
-
         // --- 10. SA PRO REGISTRATION ---
         function openProRegistrationModal() {
             const modal = document.getElementById('pro-registration-modal');
@@ -2628,7 +2690,17 @@ function renderProjectsDrawer() {
                 actions.append(shortlist,decline);
                 item.append(actions);
               }
-              interestPanel.append(item);
+                if (i.status === 'shortlisted' && MESSAGE_UUID.test(String(i.id || ''))) {
+                  const messageButton = document.createElement('button');
+                  messageButton.type = 'button';
+                  messageButton.className = 'mt-2 rounded-xl bg-navy-900 text-white px-3 py-2 text-xs font-semibold';
+                  messageButton.textContent = 'Message Contractor';
+                  messageButton.addEventListener('click', () => {
+                    openProjectsDrawer('messages', i.id);
+                  });
+                  item.append(messageButton);
+                }
+                interestPanel.append(item);
           });
         }catch(error){interestPanel.textContent=error.message || 'Unable to load interested contractors.';}
         finally{interestButton.disabled=false;}
@@ -2640,12 +2712,12 @@ function updateProjectBadges() {
   const n=homeownerSession ? homeownerProjects.length : 0;
   document.getElementById('nav-project-badge').textContent=n;
   document.getElementById('mobile-project-badge').textContent=n;
-  document.getElementById('drawer-msg-count').textContent=Object.keys(state.chats).length;
+  document.getElementById('drawer-msg-count').textContent=String(messageThreads.length);
 }
-function openProjectsDrawer(tab='projects') {
+function openProjectsDrawer(tab='projects', preferredInterestId=null) {
   document.getElementById('projects-drawer').classList.remove('hidden');
   document.getElementById('homeowner-auth-panel').classList.remove('hidden');
-  switchDrawerTab(tab);
+  switchDrawerTab(tab, preferredInterestId);
   renderProjectsDrawer();
   if (homeownerSession && tab==='projects') refreshHomeownerProjects();
 }
@@ -2758,7 +2830,18 @@ async function checkContractorSession() {
           const label = document.createElement('p');
           label.className = 'text-xs text-emerald-800 mt-1';
           label.textContent = 'Status: Shortlisted';
-          entry.append(heading, project, label);
+            entry.append(heading, project, label);
+            if (MESSAGE_UUID.test(String(n.interest_id || ''))) {
+              const messageButton = document.createElement('button');
+              messageButton.type = 'button';
+              messageButton.className = 'mt-2 rounded-xl bg-navy-900 text-white px-3 py-2 text-xs font-semibold';
+              messageButton.textContent = 'Open Messages';
+              messageButton.addEventListener('click', () => {
+                closeContractorSignIn();
+                openProjectsDrawer('messages', n.interest_id);
+              });
+              entry.append(messageButton);
+            }
           notificationList.append(entry);
         });
       }
