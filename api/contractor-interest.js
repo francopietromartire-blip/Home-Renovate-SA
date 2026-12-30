@@ -49,7 +49,7 @@ module.exports = async function (req, res) {
 
     if (req.method === 'GET') {
       // Only return this contractor's own project IDs, for Already Interested buttons.
-      const path = '/rest/v1/contractor_project_interests?select=project_id,status'
+      const path = '/rest/v1/contractor_project_interests?select=id,project_id,status'
         + '&contractor_id=eq.' + encodeURIComponent(contractor.id) + '&limit=1000';
       const result = await supa(path);
       if (!result.ok) return send(res, 502, { error: 'Unable to retrieve interests.' });
