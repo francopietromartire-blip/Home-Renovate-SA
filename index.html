@@ -170,7 +170,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
                     
                     <!-- Service Category -->
-                    <div class="lg:col-span-3 flex flex-col px-3 py-1.5 rounded-xl bg-sand-50 border border-sand-200 focus-within:border-terracotta-500 transition-colors">
+                    <div class="lg:col-span-5 flex flex-col px-3 py-1.5 rounded-xl bg-sand-50 border border-sand-200 focus-within:border-terracotta-500 transition-colors">
                         <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Service Needed</label>
                         <div class="flex items-center gap-2 mt-0.5">
                             <i class="fa-solid fa-wrench text-terracotta-500 text-sm"></i>
@@ -188,37 +188,8 @@
                         </div>
                     </div>
 
-                    <!-- Property Type -->
-                    <div class="lg:col-span-3 flex flex-col px-3 py-1.5 rounded-xl bg-sand-50 border border-sand-200 focus-within:border-terracotta-500 transition-colors">
-                        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">SA Property Type</label>
-                        <div class="flex items-center gap-2 mt-0.5">
-                            <i class="fa-solid fa-house text-slate-400 text-sm"></i>
-                            <select id="search-property" class="w-full bg-transparent text-sm font-semibold text-navy-900 focus:outline-none cursor-pointer">
-                                <option value="Free-standing House">Free-standing House</option>
-                                <option value="Sectional Title / Complex">Sectional Title / Complex</option>
-                                <option value="Estate Home">Estate Home (HOA Rules)</option>
-                                <option value="Townhouse / Cluster">Townhouse / Cluster</option>
-                                <option value="Granny Flat / Garden Cottage">Granny Flat / Garden Cottage</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <!-- Urgency -->
-                    <div class="lg:col-span-2 flex flex-col px-3 py-1.5 rounded-xl bg-sand-50 border border-sand-200 focus-within:border-terracotta-500 transition-colors">
-                        <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Timeline</label>
-                        <div class="flex items-center gap-2 mt-0.5">
-                            <i class="fa-regular fa-clock text-slate-400 text-sm"></i>
-                            <select id="search-urgency" class="w-full bg-transparent text-sm font-semibold text-navy-900 focus:outline-none cursor-pointer">
-                                <option value="Any">Any Timeline</option>
-                                <option value="Same-Day / Emergency">Same-Day / Emergency</option>
-                                <option value="This Week">This Week</option>
-                                <option value="Planned Project">Planned Project</option>
-                            </select>
-                        </div>
-                    </div>
-
                     <!-- Location / Suburb -->
-                    <div class="lg:col-span-2 flex flex-col px-3 py-1.5 rounded-xl bg-sand-50 border border-sand-200 focus-within:border-terracotta-500 transition-colors">
+                    <div class="lg:col-span-5 flex flex-col px-3 py-1.5 rounded-xl bg-sand-50 border border-sand-200 focus-within:border-terracotta-500 transition-colors">
                         <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Suburb / City</label>
                         <div class="flex items-center gap-2 mt-0.5">
                             <i class="fa-solid fa-location-dot text-terracotta-500 text-sm"></i>
@@ -1381,7 +1352,6 @@
             cocOnly: false,
             insuredOnly: false,
             availableSoon: false,
-            urgencyFilter: 'Any',
             sortBy: 'recommended',
             activeModalProId: null,
             wizardStep: 1,
@@ -1449,8 +1419,6 @@
         function executeSmartSearch() {
             state.selectedCategory = document.getElementById('search-category').value;
             state.selectedLocation = document.getElementById('search-location').value;
-            state.urgencyFilter = document.getElementById('search-urgency').value;
-            // Timeline expresses homeowner preference; contractor availability is not tracked yet.
 
             renderCategoryPills();
             applyFilters();
@@ -1489,12 +1457,10 @@
             state.cocOnly = false;
             state.insuredOnly = false;
             state.availableSoon = false;
-            state.urgencyFilter = 'Any';
             state.sortBy = 'recommended';
 
             document.getElementById('search-category').value = 'All';
             document.getElementById('search-location').value = 'All SA';
-            document.getElementById('search-urgency').value = 'Any';
             document.querySelector('input[name="proType"][value="All"]').checked = true;
             document.getElementById('filter-max-rate').value = 1200;
             updateRateLabel(1200);
